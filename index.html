@@ -180,6 +180,13 @@ dialog{border:0;padding:0;background:#f7f3e9;color:var(--ink);max-width:min(92vw
 @media(max-height:620px) and (min-width:761px){.living-hero{height:auto}}
 @media(prefers-reduced-motion:reduce){.living-hero{height:auto}#paperCursor,#paperBursts{display:none}}
 
+
+/* The end of the theatre opens a single paper curtain; no ambient particles below it. */
+.paper-reveal.fold-motion:not(.unfolded)::before,.paper-reveal.fold-motion:not(.unfolded)::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;backface-visibility:hidden;will-change:transform,opacity}
+.paper-reveal.fold-motion:not(.unfolded)::before{background:#e4cfaa;clip-path:polygon(0 0,100% 0,0 100%);transform-origin:0 0;transform:translate3d(calc(var(--unfold,0)*-70%),calc(var(--unfold,0)*-30%),0) rotateY(calc(var(--unfold,0)*-55deg));opacity:calc(1 - var(--unfold,0))}
+.paper-reveal.fold-motion:not(.unfolded)::after{background:#f4eddf;clip-path:polygon(100% 0,100% 100%,0 100%);transform-origin:100% 100%;transform:translate3d(calc(var(--unfold,0)*70%),calc(var(--unfold,0)*30%),0) rotateY(calc(var(--unfold,0)*55deg));opacity:calc(1 - var(--unfold,0))}
+@media(prefers-reduced-motion:reduce){.paper-reveal.fold-motion::before,.paper-reveal.fold-motion::after{display:none!important}}
+
 </style>
 </head>
 <body>
@@ -354,8 +361,8 @@ function createPaperTheatre(canvas){
  function draw(W,H,phase,angle,pitch,spread,pointer){
   if(!ready||!W||!H)return false;
   const data=[],scene=clamp(phase,0,2),oil=smooth(scene),grain=smooth(scene-1),px=pointer.on?clamp(pointer.x/W*2-1,-1,1):0,py=pointer.on?clamp(pointer.y/H*2-1,-1,1):0;
-  const camera=5.2-.62*Math.sin(Math.PI*scene/2)+.5*grain+.42*spread,aspect=W/H;
-  const viewPitch=.19+.24*grain-.12*oil+py*.07,viewYaw=-.10+.23*scene+px*.13;
+  const camera=5.2-.85*Math.sin(Math.PI*scene/2)+.58*grain+.50*spread,aspect=W/H;
+  const viewPitch=.19+.27*grain-.15*oil+py*.10,viewYaw=-.14+.29*scene+px*.20;
   const view=v=>rotate(v,viewPitch,viewYaw);
   function tri(a,b,c,color){const n=unit(cross(sub(b,a),sub(c,a)));for(const p of [a,b,c])data.push(...p,...n,...color)}
   // Low, folded paper terraces: their real geometry is visible as the camera moves.
@@ -394,7 +401,7 @@ function initLivingGrain(){
  ];
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t);
  let current=0,desired=0,phase=0,playing=!reduce,visible=true,raf=0,last=0,disposed=false,dirty=true,W=0,H=0,dpr=1,angle=-.34,targetAngle=-.34,pitch=-.12,targetPitch=-.12,drag=null;
- const pointer={x:0,y:0,on:false},ctx=cv.getContext&&cv.getContext("2d"),theatre=createPaperTheatre($("livingGL"));let spread=0,spreadTarget=0;const fold=$("livingFold");
+ const pointer={x:0,y:0,on:false},cameraPointer={x:0,y:0,on:false},ctx=cv.getContext&&cv.getContext("2d"),theatre=createPaperTheatre($("livingGL"));let spread=0,spreadTarget=0;const fold=$("livingFold");
  if(!ctx&&!theatre){$("livingPlay").hidden=true;$("livingReset").hidden=true;fold.hidden=true;cv.hidden=true}
  const N=720,points=[];
  const golden=Math.PI*(3-Math.sqrt(5)),palette=["#d4a651","#a58262","#e48e51","#955539","#ac6c56","#6e511e"];
@@ -412,7 +419,7 @@ function initLivingGrain(){
  function schedule(){if((ctx||theatre)&&!raf&&!disposed&&visible&&!document.hidden)raf=requestAnimationFrame(frame)}
  function updateScroll(){if(!motion()){section.style.height="";return}const rect=section.getBoundingClientRect(),travel=Math.max(1,section.offsetHeight-stage.offsetHeight),top=stage.offsetHeight>0?parseFloat(getComputedStyle(stage).top)||0:0,progress=clamp((top-rect.top)/travel,0,1);desired=progress*2;$("livingTrack").style.transform="scaleX("+progress+")";setScene(Math.round(desired));dirty=true;schedule()}
  function choose(i,scroll=true){i=clamp(i,0,2);desired=i;setScene(i);dirty=true;if(scroll&&motion()){const rect=section.getBoundingClientRect(),travel=Math.max(1,section.offsetHeight-stage.offsetHeight),top=parseFloat(getComputedStyle(stage).top)||0;window.scrollTo({top:window.scrollY+rect.top-top+travel*i/2,behavior:reduce?"auto":"smooth"})}else if(reduce||!ctx){phase=desired;draw(0)}schedule()}
- function draw(dt){if(!W||!H)return;if(ctx)ctx.clearRect(0,0,W,H);if(theatre&&theatre.draw(W,H,phase,angle,pitch,spread,pointer))return;if(!ctx)return;
+ function draw(dt){if(!W||!H)return;if(ctx)ctx.clearRect(0,0,W,H);if(theatre&&theatre.draw(W,H,phase,angle,pitch,spread,cameraPointer))return;if(!ctx)return;
   const scale=Math.min(W,H)*.30,cy=H*.50,cx=W*.50;
   const base=Math.floor(clamp(phase,0,2)),next=Math.min(2,base+1),k=smooth(clamp(phase-base,0,1)),co=Math.cos(angle),si=Math.sin(angle),cp=Math.cos(pitch),sp=Math.sin(pitch);
   const queue=[];
@@ -429,10 +436,10 @@ function initLivingGrain(){
  }
  function frame(t){raf=0;if(disposed||document.hidden||!visible)return;const dt=last?Math.min(40,t-last):16;last=t;
   if(playing&&!drag&&!pointer.on)targetAngle+=dt*.00021;
-  const rate=1-Math.pow(.86,dt/16);phase=mix(phase,desired,rate);angle=mix(angle,targetAngle,rate);pitch=mix(pitch,targetPitch,rate);spread=mix(spread,spreadTarget,rate);draw(dt);dirty=false;
-  if(playing||pointer.on||drag||Math.abs(phase-desired)>.0005||Math.abs(angle-targetAngle)>.0005||Math.abs(pitch-targetPitch)>.0005||Math.abs(spread-spreadTarget)>.0005||points.some(p=>Math.abs(p.dx)+Math.abs(p.dy)+Math.abs(p.vx)+Math.abs(p.vy)>.04))schedule();else last=0;
+  const rate=1-Math.pow(.86,dt/16);phase=mix(phase,desired,rate);angle=mix(angle,targetAngle,rate);pitch=mix(pitch,targetPitch,rate);spread=mix(spread,spreadTarget,rate);cameraPointer.x=mix(cameraPointer.x,pointer.on?pointer.x:W/2,rate);cameraPointer.y=mix(cameraPointer.y,pointer.on?pointer.y:H/2,rate);cameraPointer.on=true;draw(dt);dirty=false;
+  if(playing||pointer.on||drag||Math.abs(phase-desired)>.0005||Math.abs(angle-targetAngle)>.0005||Math.abs(pitch-targetPitch)>.0005||Math.abs(spread-spreadTarget)>.0005||Math.abs(cameraPointer.x-(pointer.on?pointer.x:W/2))+Math.abs(cameraPointer.y-(pointer.on?pointer.y:H/2))>.5||points.some(p=>Math.abs(p.dx)+Math.abs(p.dy)+Math.abs(p.vx)+Math.abs(p.vy)>.04))schedule();else last=0;
  }
- function resize(){if(!ctx&&!theatre)return;const r=art.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);if(ctx)ctx.setTransform(dpr,0,0,dpr,0,0);if(theatre)theatre.resize(W,H,dpr);draw(0);updateScroll();schedule()}
+ function resize(){if(!ctx&&!theatre)return;const r=art.getBoundingClientRect();W=r.width;H=r.height;cameraPointer.x=W/2;cameraPointer.y=H/2;dpr=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);if(ctx)ctx.setTransform(dpr,0,0,dpr,0,0);if(theatre)theatre.resize(W,H,dpr);draw(0);updateScroll();schedule()}
  function syncPlay(){$("livingPlay").textContent=playing?"暂停旋转":"继续旋转";$("livingPlay").setAttribute("aria-pressed",String(playing))}
  function manual(){playing=false;syncPlay()}
  function syncFold(){fold.setAttribute("aria-pressed",String(spreadTarget>0));fold.textContent=spreadTarget>0?"聚合折纸":"展开折纸"}
@@ -467,11 +474,11 @@ function initPaperAtmosphere(){
  const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
  const palette=["#d4a651","#a58262","#e48e51","#955539","#ac6c56","#75644c"];
  const BLOCK=".site-header,.living-art,.living-copy h1,.living-copy p,.living-kicker,.living-actions,.living-controls,.living-top,.chapter,.intro-copy,.latitude,.manifesto,.craft-strip,.exhibit,.product-tabs,.product-head,.figure-caption,.story-image,.story-head,.timeline,.facts,.origin-band,.digital-head,.platform,.cinema-band figure,.site-footer";
- let protectedNodes=Array.from(document.querySelectorAll(BLOCK)),rects=[],w=0,h=0,particles=[],raf=0,last=0,acc=0,time=0,dirty=true,enabled=true,opacity=0,lastLayout=0,heroFade=1;
+ let protectedNodes=Array.from(document.querySelectorAll(BLOCK)),rects=[],w=0,h=0,particles=[],raf=0,last=0,acc=0,time=0,dirty=true,enabled=true,opacity=0,lastLayout=0,heroFade=1,heroBottom=Infinity;
  const mouse={x:-9999,y:-9999,on:false};
  try{enabled=localStorage.getItem("heshi-brand-ambient")!=="off"}catch(_){}
- function refresh(){heroFade=smooth((hero.getBoundingClientRect().bottom-65)/Math.max(1,h*.65));rects=protectedNodes.filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect()).filter(r=>r.bottom>-100&&r.top<h+100&&r.width>0&&r.height>0);dirty=false}
- function mask(x,y){let m=1;for(const r of rects){const dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom);const distance=Math.hypot(dx,dy);if(distance<88)m=Math.min(m,smooth((distance-12)/76));if(m<=0)return 0}return m}
+ function refresh(){heroBottom=hero.getBoundingClientRect().bottom;heroFade=smooth((heroBottom-65)/Math.max(1,h*.65));rects=protectedNodes.filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect()).filter(r=>r.bottom>-100&&r.top<h+100&&r.width>0&&r.height>0);dirty=false}
+ function mask(x,y){let m=smooth((heroBottom-y)/96);if(m<=0)return 0;for(const r of rects){const dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom);const distance=Math.hypot(dx,dy);if(distance<88)m=Math.min(m,smooth((distance-12)/76));if(m<=0)return 0}return m}
  function resize(){w=window.innerWidth;h=window.innerHeight;const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);const n=Math.min(340,Math.max(95,Math.round(w*h/4300)));particles=Array.from({length:n},(_,i)=>{const x=rand(0,w),y=rand(0,h);return{x,y,hx:x,hy:y,vx:rand(-.06,.06),vy:rand(-.06,.06),size:rand(1.05,2.45),base:rand(.16,.33),color:palette[i%palette.length],ang:rand(0,Math.PI*2),phase:rand(0,Math.PI*2),glow:0,alpha:0}});dirty=true;refresh();draw();schedule()}
  function step(){time++;opacity+=(Number(enabled)*heroFade-opacity)*.07;const allowed=mouse.on&&mask(mouse.x,mouse.y)>.55;
   for(const p of particles){const dx=mouse.x-p.x,dy=mouse.y-p.y,d=Math.hypot(dx,dy);
@@ -521,6 +528,16 @@ function initPaperGestures(){
  window.addEventListener("blur",hide);document.addEventListener("visibilitychange",()=>{if(document.hidden)hide()});document.documentElement.addEventListener("pointerleave",hide);
 }
 initPaperGestures();
+
+function initPaperReveal(){
+ if(reduce)return;const panel=document.querySelector(".paper-reveal");if(!panel)return;
+ let raf=0,shown=false;
+ function update(){raf=0;const r=panel.getBoundingClientRect(),h=window.innerHeight,t=Math.max(0,Math.min(1,(h-r.top)/(h*.65)));panel.style.setProperty("--unfold",String(t*t*(3-2*t)));if(t>=1){shown=true;panel.classList.add("unfolded");window.removeEventListener("scroll",schedule);window.removeEventListener("resize",schedule)}}
+ function schedule(){if(!raf&&!shown)raf=requestAnimationFrame(update)}
+ panel.classList.add("fold-motion");window.addEventListener("scroll",schedule,{passive:true});window.addEventListener("resize",schedule);update()
+}
+initPaperReveal();
+
 
 
 
