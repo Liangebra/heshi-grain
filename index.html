@@ -376,20 +376,42 @@ if("IntersectionObserver" in window&&!reduce){const observer=new IntersectionObs
 
 /* Self-contained WebGL paper theatre. World-space triangles, perspective,
    depth buffer, face lighting and articulated mesh. No external dependency. */
-function createPaperTheatre(canvas){
+
+/* Canvas fallback shares exactly the same geometry, camera, folds and interaction state.
+   The painter clips the near plane, sorts by depth, and shades both sides of every sheet. */
+function paintPaperTriangles(ctx,data,W,H,camera,focal,sx,sy,light){
+ if(!ctx||!W||!H)return false;
+ const norm=v=>{const d=Math.hypot(...v)||1;return v.map(a=>a/d)},dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
+ const l=norm(light),back=norm([2,.7,-3]),aspect=W/H,queue=[],near=.12;
+ const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+ function clip(poly){let out=[];for(let k=0;k<poly.length;k++){const a=poly[k],b=poly[(k+1)%poly.length],da=camera-a[2],db=camera-b[2],insideA=da>=near,insideB=db>=near;if(insideA)out.push(a);if(insideA!==insideB)out.push(lerp(a,b,(near-da)/(db-da)))}return out}
+ function project(v){const depth=camera-v[2];return [(1+v[0]*focal/aspect/depth+sx)*W*.5,(1-v[1]*focal/depth-sy)*H*.5]}
+ for(let i=0;i<data.length;i+=27){let a=data.slice(i,i+3),b=data.slice(i+9,i+12),c=data.slice(i+18,i+21),poly=clip([a,b,c]);if(poly.length<3)continue;
+  const center=a.map((v,k)=>(v+b[k]+c[k])/3),view=norm([-center[0],-center[1],camera-center[2]]);let n=norm(data.slice(i+3,i+6));if(dot(n,view)<0)n=n.map(x=>-x);
+  const half=norm(l.map((v,k)=>v+view[k])),lambert=Math.max(0,dot(n,l)),spec=Math.pow(Math.max(0,dot(n,half)),24)*.13,bk=Math.max(0,dot(n,back))*.11,shade=.66+.48*lambert+bk;
+  const color=data.slice(i+6,i+9).map((v,k)=>Math.max(0,Math.min(255,Math.round(255*(v*shade+[1,.88,.67][k]*spec)))));
+  const points=poly.map(project);if(points.every(p=>p[0]<0)||points.every(p=>p[0]>W)||points.every(p=>p[1]<0)||points.every(p=>p[1]>H))continue;
+  queue.push({depth:center[2],points,color:"rgb("+color.join(",")+")"})
+ }
+ queue.sort((a,b)=>a.depth-b.depth);
+ ctx.globalAlpha=1;ctx.lineWidth=.65;ctx.lineJoin="round";
+ for(const f of queue){ctx.beginPath();ctx.moveTo(...f.points[0]);for(let i=1;i<f.points.length;i++)ctx.lineTo(...f.points[i]);ctx.closePath();ctx.fillStyle=f.color;ctx.strokeStyle=f.color;ctx.fill();ctx.stroke()}
+ return true
+}
+
+function createPaperTheatre(canvas,fallbackCtx){
  if(!canvas)return null;
- let gl;try{gl=canvas.getContext("webgl",{alpha:true,antialias:true,depth:true,premultipliedAlpha:false,preserveDrawingBuffer:false})}catch(_){return null}
- if(!gl)return null;
+ let gl;try{gl=canvas.getContext("webgl",{alpha:true,antialias:true,depth:true,premultipliedAlpha:false,preserveDrawingBuffer:false})}catch(_){gl=null}
+ if(!gl&&!fallbackCtx)return null;
  const vertexSource="attribute vec3 aPosition;attribute vec3 aNormal;attribute vec3 aColor;uniform float uAspect;uniform float uCamera;uniform float uFocal;uniform vec2 uShift;varying vec3 vColor;varying vec3 vNormal;varying vec3 vPos;void main(){float d=uCamera-aPosition.z;float n=0.1;float f=35.0;gl_Position=vec4(aPosition.x*uFocal/uAspect+uShift.x*d,aPosition.y*uFocal+uShift.y*d,((f+n)/(f-n))*d-2.0*f*n/(f-n),d);vColor=aColor;vNormal=aNormal;vPos=aPosition;}";
  const fragmentSource="precision mediump float;varying vec3 vColor;varying vec3 vNormal;varying vec3 vPos;uniform vec3 uLight;uniform float uCamera;void main(){vec3 n=normalize(vNormal);if(!gl_FrontFacing)n=-n;vec3 l=normalize(uLight);float lambert=max(0.0,dot(n,l));vec3 h=normalize(l+normalize(vec3(0.0,0.0,uCamera)-vPos));float spec=pow(max(0.0,dot(n,h)),24.0)*0.13;float back=max(0.0,dot(n,normalize(vec3(2.0,0.7,-3.0))))*0.11;float paper=sin(vPos.x*156.0+vPos.y*111.0+vPos.z*83.0)*sin(vPos.y*173.0-vPos.x*93.0);vec3 color=vColor*(0.66+0.48*lambert+back+paper*0.018)+vec3(1.0,0.88,0.67)*spec;gl_FragColor=vec4(clamp(color,0.0,1.0),1.0);}";
  function shader(type,source){const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh)||"shader");return sh}
  let program,buffer,locations;
  function prepare(){const v=shader(gl.VERTEX_SHADER,vertexSource),q=shader(gl.FRAGMENT_SHADER,fragmentSource);program=gl.createProgram();gl.attachShader(program,v);gl.attachShader(program,q);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program)||"link");gl.deleteShader(v);gl.deleteShader(q);buffer=gl.createBuffer();locations={};for(const a of ["aPosition","aNormal","aColor"])locations[a]=gl.getAttribLocation(program,a);for(const u of ["uAspect","uCamera","uFocal","uShift","uLight"])locations[u]=gl.getUniformLocation(program,u);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0)}
- try{prepare()}catch(_){return null}
- let ready=true;
+ let ready=false;if(gl){try{prepare();ready=true}catch(_){ready=false}}if(!ready&&!fallbackCtx)return null;
  canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();ready=false;canvas.classList.remove("gl-ready");canvas.dispatchEvent(new Event("paper-render-change"))});
  canvas.addEventListener("webglcontextrestored",()=>{try{prepare();ready=true;canvas.classList.add("gl-ready");canvas.dispatchEvent(new Event("paper-render-change"))}catch(_){ready=false}});
- canvas.classList.add("gl-ready");
+ if(ready)canvas.classList.add("gl-ready");
  const palette=[[.76,.49,.22],[.88,.64,.29],[.64,.36,.18],[.92,.74,.43],[.80,.55,.30],[.72,.45,.27]];
  const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),scale=(a,k)=>a.map(v=>v*k),dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>scale(a,1/(Math.hypot(...a)||1));
  const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
@@ -403,7 +425,7 @@ function createPaperTheatre(canvas){
  for(let r=0;r<R-1;r++)for(let i=0;i<N;i++){const a=r*N+i,b=r*N+(i+1)%N,c=(r+1)*N+(i+1)%N,d=(r+1)*N+i;if((r+i)%2){face(a,b,d);face(b,c,d)}else{face(a,b,c);face(a,c,d)}}
  for(let i=1;i<N-1;i++){face(0,i+1,i);face((R-1)*N,(R-1)*N+i,(R-1)*N+i+1)}
  function draw(W,H,phase,angle,pitch,spread,pointer,beat=0,wideLayout=W>760&&W/H>1.32){
-  if(!ready||!W||!H)return false;
+  if((!ready&&!fallbackCtx)||!W||!H)return false;
   const data=[],scene=clamp(phase,0,2),oil=smooth(scene),grain=smooth(scene-1),px=pointer.on?clamp(pointer.x/W*2-1,-1,1):0,py=pointer.on?clamp(pointer.y/H*2-1,-1,1):0;
   const aspect=W/H,wide=wideLayout,stageShift=wide?.38:0;
   // Three keyframed camera compositions. Smooth motion has larger travel than the object itself.
@@ -454,6 +476,7 @@ function createPaperTheatre(canvas){
   const shiftX=stageShift+px*.055,shiftY=-py*.035,roomX=wide?Math.min(.53,.91-Math.abs(shiftX)):.90,roomY=.84;let projectedX=0,projectedY=0;
   for(let i=sculptureStart;i<data.length;i+=9){const depth=Math.max(.12,camera-data[i+2]);projectedX=Math.max(projectedX,Math.abs(data[i]/aspect/depth));projectedY=Math.max(projectedY,Math.abs(data[i+1]/depth))}
   focus=Math.min(focus,roomX/Math.max(.001,projectedX),(roomY-Math.abs(shiftY))/Math.max(.001,projectedY));
+  if(!ready){return paintPaperTriangles(fallbackCtx,data,W,H,camera,focus,shiftX,shiftY,[-3+px*2,5+py,6])}
   gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);
   ["aPosition","aNormal","aColor"].forEach((a,i)=>{const loc=locations[a];gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,i*12)});
   gl.uniform1f(locations.uAspect,aspect);gl.uniform1f(locations.uCamera,camera);gl.uniform1f(locations.uFocal,focus);gl.uniform2f(locations.uShift,shiftX,shiftY);gl.uniform3f(locations.uLight,-3+px*2,5+py,6);gl.drawArrays(gl.TRIANGLES,0,data.length/9);return true
@@ -475,7 +498,7 @@ function initLivingGrain(){
  ];
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t);
  let current=0,desired=0,phase=0,playing=!reduce,visible=true,raf=0,last=0,disposed=false,dirty=true,W=0,H=0,dpr=1,angle=-.34,targetAngle=-.34,pitch=-.12,targetPitch=-.12,drag=null;
- const pointer={x:0,y:0,on:false},cameraPointer={x:0,y:0,on:false},ctx=cv.getContext&&cv.getContext("2d"),theatre=createPaperTheatre($("livingGL"));let spread=0,spreadTarget=0,spreadVelocity=0,turnVelocity=0,beat=0;const fold=$("livingFold");
+ const pointer={x:0,y:0,on:false},cameraPointer={x:0,y:0,on:false},ctx=cv.getContext&&cv.getContext("2d"),theatre=createPaperTheatre($("livingGL"),ctx);let spread=0,spreadTarget=0,spreadVelocity=0,turnVelocity=0,beat=0;const fold=$("livingFold");
  if(!ctx&&!theatre){$("livingPlay").hidden=true;$("livingReset").hidden=true;fold.hidden=true;cv.hidden=true}
  const N=720,points=[];
  const golden=Math.PI*(3-Math.sqrt(5)),palette=["#d4a651","#a58262","#e48e51","#955539","#ac6c56","#6e511e"];
@@ -494,7 +517,7 @@ function initLivingGrain(){
  function updateScroll(){if(!motion()){section.style.height="";return}const rect=section.getBoundingClientRect(),travel=Math.max(1,section.offsetHeight-stage.offsetHeight),top=stage.offsetHeight>0?parseFloat(getComputedStyle(stage).top)||0:0,progress=clamp((top-rect.top)/travel,0,1);desired=progress*2;$("livingTrack").style.transform="scaleX("+progress+")";setScene(Math.round(desired));dirty=true;schedule()}
  function choose(i,scroll=true){i=clamp(i,0,2);desired=i;setScene(i);dirty=true;if(scroll&&motion()){const rect=section.getBoundingClientRect(),travel=Math.max(1,section.offsetHeight-stage.offsetHeight),top=parseFloat(getComputedStyle(stage).top)||0;window.scrollTo({top:window.scrollY+rect.top-top+travel*i/2,behavior:reduce?"auto":"smooth"})}else if(reduce||!ctx){phase=desired;draw(0)}schedule()}
  function draw(dt){if(!W||!H)return;if(ctx)ctx.clearRect(0,0,W,H);if(theatre&&theatre.draw(W,H,phase,angle,pitch,spread,cameraPointer,beat,!mobile()&&!reduce))return;if(!ctx)return;
-  const scale=Math.min(W,H)*(.29/(1+spread*.27)),cy=H*.50,cx=W*(!mobile()&&!reduce?.69:.50);
+  const scale=Math.min(W,H)*(.29/(1+spread*.27)),cy=H*.50,cx=W*(!mobile()&&!reduce ? .69 : .50);
   const base=Math.floor(clamp(phase,0,2)),next=Math.min(2,base+1),k=smooth(clamp(phase-base,0,1)),co=Math.cos(angle),si=Math.sin(angle),cp=Math.cos(pitch),sp=Math.sin(pitch);
   const queue=[];
   for(const p of points){const a=p.poses[base],b=p.poses[next];let x=mix(a[0],b[0],k)*(1+spread*.55),y=mix(a[1],b[1],k)*(1+spread*.35),z=mix(a[2],b[2],k)*(1+spread*.65);
