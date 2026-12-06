@@ -388,12 +388,10 @@ function paintPaperTriangles(ctx,data,W,H,camera,focal,sx,sy,light,oilStart=data
  function project(v){const depth=camera-v[2];return [(1+v[0]*focal/aspect/depth+sx)*W*.5,(1-v[1]*focal/depth-sy)*H*.5]}
  for(let i=0;i<data.length;i+=27){let a=data.slice(i,i+3),b=data.slice(i+9,i+12),c=data.slice(i+18,i+21),poly=clip([a,b,c]);if(poly.length<3)continue;
   const center=a.map((v,k)=>(v+b[k]+c[k])/3),view=norm([-center[0],-center[1],camera-center[2]]);let n=norm(data.slice(i+3,i+6));if(dot(n,view)<0)n=n.map(x=>-x);
-  const liquid=i>=oilStart;
-  if(liquid){n=norm([0,1,2].map(k=>(data[i+3+k]+data[i+12+k]+data[i+21+k])/3));if(dot(n,view)<0)n=n.map(v=>-v)}
-  const half=norm(l.map((v,k)=>v+view[k])),lambert=Math.max(0,dot(n,l)),spec=Math.pow(Math.max(0,dot(n,half)),liquid?19:24)*(liquid?.75:.13),bk=Math.max(0,dot(n,back))*.11;
-  const rim=liquid?Math.pow(1-Math.max(0,dot(n,view)),2.7):0,flow=liquid?(.5+.5*Math.sin(center[1]*9+beat*4.8))*Math.pow(Math.max(0,n[2]),3)*.13:0;
-  const shade=liquid?.57+.52*lambert+.25*rim+flow:.66+.48*lambert+bk;
-  const color=data.slice(i+6,i+9).map((v,k)=>Math.max(0,Math.min(255,Math.round(255*(v*shade+[1,.88,.67][k]*spec+rim*[.13,.07,.015][k])))));
+  const foldedOil=i>=oilStart;
+  const half=norm(l.map((v,k)=>v+view[k])),lambert=Math.max(0,dot(n,l)),spec=Math.pow(Math.max(0,dot(n,half)),24)*(foldedOil?.075:.13),bk=Math.max(0,dot(n,back))*.11;
+  const shade=.66+.48*lambert+bk+(foldedOil?.045*(.5+.5*Math.sin(center[1]*6+beat*3.6)):0);
+  const color=data.slice(i+6,i+9).map((v,k)=>Math.max(0,Math.min(255,Math.round(255*(v*shade+[1,.88,.67][k]*spec)))));
   const points=poly.map(project);if(points.every(p=>p[0]<0)||points.every(p=>p[0]>W)||points.every(p=>p[1]<0)||points.every(p=>p[1]>H))continue;
   queue.push({depth:center[2],points,color:"rgb("+color.join(",")+")"})
  }
@@ -408,7 +406,7 @@ function createPaperTheatre(canvas,fallbackCtx){
  let gl;try{gl=canvas.getContext("webgl",{alpha:true,antialias:true,depth:true,premultipliedAlpha:false,preserveDrawingBuffer:false})}catch(_){gl=null}
  if(!gl&&!fallbackCtx)return null;
  const vertexSource="precision mediump float;attribute vec3 aPosition;attribute vec3 aNormal;attribute vec3 aColor;uniform float uAspect;uniform float uCamera;uniform float uFocal;uniform vec2 uShift;varying vec3 vColor;varying vec3 vNormal;varying vec3 vPos;void main(){float d=uCamera-aPosition.z;float n=0.1;float f=35.0;gl_Position=vec4(aPosition.x*uFocal/uAspect+uShift.x*d,aPosition.y*uFocal+uShift.y*d,((f+n)/(f-n))*d-2.0*f*n/(f-n),d);vColor=aColor;vNormal=aNormal;vPos=aPosition;}";
- const fragmentSource="precision mediump float;varying vec3 vColor;varying vec3 vNormal;varying vec3 vPos;uniform vec3 uLight;uniform float uCamera;uniform float uOil;uniform float uTime;void main(){vec3 n=normalize(vNormal);if(uOil>0.5){if(dot(n,vec3(0.0,0.0,uCamera)-vPos)<0.0)n=-n;}else if(!gl_FrontFacing)n=-n;vec3 l=normalize(uLight);float lambert=max(0.0,dot(n,l));vec3 h=normalize(l+normalize(vec3(0.0,0.0,uCamera)-vPos));float spec=pow(max(0.0,dot(n,h)),24.0)*0.13;float back=max(0.0,dot(n,normalize(vec3(2.0,0.7,-3.0))))*0.11;float paper=sin(vPos.x*156.0+vPos.y*111.0+vPos.z*83.0)*sin(vPos.y*173.0-vPos.x*93.0);vec3 color=vColor*(0.66+0.48*lambert+back+paper*0.018)+vec3(1.0,0.88,0.67)*spec;if(uOil>0.5){vec3 eye=normalize(vec3(0.0,0.0,uCamera)-vPos);float rim=pow(1.0-max(0.0,dot(n,eye)),2.7);float gloss=pow(max(0.0,dot(n,h)),19.0)*0.75;float travelling=(0.5+0.5*sin(vPos.y*9.0+uTime*4.8))*pow(max(0.0,n.z),3.0)*0.13;color=vColor*(0.57+0.52*lambert+0.25*rim+travelling)+vec3(1.0,0.88,0.67)*gloss+rim*vec3(0.13,0.07,0.015);}gl_FragColor=vec4(clamp(color,0.0,1.0),1.0);}";
+ const fragmentSource="precision mediump float;varying vec3 vColor;varying vec3 vNormal;varying vec3 vPos;uniform vec3 uLight;uniform float uCamera;uniform float uOil;uniform float uTime;void main(){vec3 n=normalize(vNormal);if(uOil>0.5){if(dot(n,vec3(0.0,0.0,uCamera)-vPos)<0.0)n=-n;}else if(!gl_FrontFacing)n=-n;vec3 l=normalize(uLight);float lambert=max(0.0,dot(n,l));vec3 h=normalize(l+normalize(vec3(0.0,0.0,uCamera)-vPos));float spec=pow(max(0.0,dot(n,h)),24.0)*0.13;float back=max(0.0,dot(n,normalize(vec3(2.0,0.7,-3.0))))*0.11;float paper=sin(vPos.x*156.0+vPos.y*111.0+vPos.z*83.0)*sin(vPos.y*173.0-vPos.x*93.0);vec3 color=vColor*(0.66+0.48*lambert+back+paper*0.018)+vec3(1.0,0.88,0.67)*spec;if(uOil>0.5){float travelling=(0.5+0.5*sin(vPos.y*6.0+uTime*3.6))*0.045;color=vColor*(0.66+0.48*lambert+back+paper*0.018+travelling)+vec3(1.0,0.88,0.67)*spec*0.577;}gl_FragColor=vec4(clamp(color,0.0,1.0),1.0);}";
  function shader(type,source){const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh)||"shader");return sh}
  let program,buffer,locations;
  function prepare(){const v=shader(gl.VERTEX_SHADER,vertexSource),q=shader(gl.FRAGMENT_SHADER,fragmentSource);program=gl.createProgram();gl.attachShader(program,v);gl.attachShader(program,q);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program)||"link");gl.deleteShader(v);gl.deleteShader(q);buffer=gl.createBuffer();locations={};for(const a of ["aPosition","aNormal","aColor"])locations[a]=gl.getAttribLocation(program,a);for(const u of ["uAspect","uCamera","uFocal","uShift","uLight","uOil","uTime"])locations[u]=gl.getUniformLocation(program,u);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0)}
@@ -430,57 +428,52 @@ function createPaperTheatre(canvas,fallbackCtx){
 
  // The oil chapter follows gravity: a ribbon on an inclined folded chute,
  // a narrow falling thread, travelling beads, and an expanding pool.
- function buildOilFlow(data,view,strength,time,spread,px,py){
+ // Oil as a folded gold paper ribbon: flat faces, a central crease and a real
+ // downward travelling fold. The stream has no glossy tubular or spherical surfaces.
+ function buildFoldedOil(data,view,strength,time,spread,px,py){
   if(strength<.008)return;
-  const S=strength,phase=time*.78,amber=[.91,.49,.065],gold=[.98,.66,.13],deep=[.74,.31,.035];
-  const colorMix=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
-  const origin=[-.12,.06,0];
-  const place=v=>add(origin,scale(v,S));
-  const point=v=>view(place(v));
-  function emit(a,b,c,na,nb,nc,ca,cb,cc){
-   data.push(...point(a),...unit(view(na)),...ca,...point(b),...unit(view(nb)),...cb,...point(c),...unit(view(nc)),...cc)
+  const S=strength,origin=[-.12,.06,0],colors=[[.82,.60,.27],[.94,.77,.43],[.72,.47,.19],[.62,.37,.16]],mixColor=(a,b,t)=>a.map((v,k)=>mix(v,b[k],t));
+  const point=v=>view(add(origin,scale(v,S)));
+  function tri(a,b,c,col){const A=point(a),B=point(b),C=point(c),n=unit(cross(sub(B,A),sub(C,A)));for(const p of [A,B,C])data.push(...p,...n,...col)}
+  // All three pieces share one crease path, so the bend at the lip remains joined.
+  const anchors=[[-.89,1.30,.09],[-.62,1.055,.18],[-.31,.765,.30],[-.015,.49,.41],[.27,.23,.52],[.34,.02,.58],[.38,-.24,.59],[.41,-.55,.60],[.43,-.86,.60],[.44,-1.14,.60]];
+  function profile(i){const t=i/(anchors.length-1),fall=Math.max(0,(i-4)/5),amp=Math.sin(Math.PI*t),wave=Math.sin(t*12-time*3.9);
+   const v=anchors[i].slice();v[0]+=(.055+.045*spread)*amp*wave;v[2]+=.052*amp*Math.sin(t*10-time*3.9+.7);
+   const width=(i<=4?mix(.27,.19,i/4):mix(.19,.071,fall))*(1+.12*amp*wave)+spread*.055;
+   const fold=(.075+.032*wave)*(1-.5*fall)+spread*.04;
+   return {v,width,fold,t};
   }
-  // Fixed path: the upper run is on a sloping surface, then curves over its lip
-  // into a visibly vertical fall. A little lateral waviness conveys viscosity.
-  function run(t){return [-.86+1.14*t+.048*Math.sin(t*5+time*1.4)*Math.sin(Math.PI*t),1.27-1.04*t,.04+.45*t]}
-  const lip=run(1);
-  function fall(t){return [lip[0]+.08*t+.032*Math.sin(t*6-time*2.5)*Math.sin(Math.PI*t),lip[1]-1.40*t,lip[2]+.07*t]}
-  function ribbon(path,segments,sides,radii,base,offset){
-   const rings=[];
-   for(let i=0;i<=segments;i++){
-    const t=i/segments,c=path(t),tangent=unit(sub(path(Math.min(1,t+.003)),path(Math.max(0,t-.003))));
-    let lateral=unit(cross(tangent,[0,0,1]));if(Math.hypot(...lateral)<.001)lateral=[1,0,0];
-    const normal=unit(cross(tangent,lateral)),[rx,rz]=radii(t),ring=[];
-    for(let k=0;k<sides;k++){const a=k*2*Math.PI/sides,co=Math.cos(a),si=Math.sin(a),p=add(c,add(scale(lateral,rx*co),scale(normal,rz*si)));
-     const n=unit(add(scale(lateral,co/Math.max(.001,rx)),scale(normal,si/Math.max(.001,rz))));
-     const pulse=.5+.5*Math.sin(t*15-time*5+offset),col=colorMix(base,gold,.12+.18*pulse+.12*Math.max(0,si));ring.push({p,n,col})
-    }rings.push(ring)
-   }
-   for(let i=0;i<segments;i++)for(let k=0;k<sides;k++){const a=rings[i][k],b=rings[i][(k+1)%sides],c=rings[i+1][(k+1)%sides],d=rings[i+1][k];
-    emit(a.p,b.p,c.p,a.n,b.n,c.n,a.col,b.col,c.col);emit(a.p,c.p,d.p,a.n,c.n,d.n,a.col,c.col,d.col)}
+  const profiles=anchors.map((_,i)=>profile(i)),rows=[];
+  for(let i=0;i<profiles.length;i++){
+   const p=profiles[i],tangent=unit(sub(profiles[Math.min(i+1,profiles.length-1)].v,profiles[Math.max(0,i-1)].v)),side=unit(cross(tangent,[0,0,1])),normal=unit(cross(side,tangent));
+   const ring=[add(p.v,add(scale(side,-p.width),scale(normal,-.020))),add(p.v,add(scale(side,-p.width*.23),scale(normal,p.fold*.44))),add(p.v,scale(normal,p.fold)),add(p.v,add(scale(side,p.width*.37),scale(normal,p.fold*.32))),add(p.v,add(scale(side,p.width),scale(normal,-.012)))];rows.push(ring);
   }
-  const width=t=>.145+.09*Math.sin(Math.PI*t)+.035*Math.sin(t*13-time*4)+spread*.055;
-  ribbon(run,26,12,t=>[Math.max(.07,width(t))*(.76+.24*Math.sin(Math.PI*t)),.064+.018*Math.sin(t*10-time*4)],amber,0);
-  ribbon(fall,24,10,t=>{const r=.044+.017*Math.sin(t*14-time*6)+.045*Math.exp(-t*10)+.032*Math.exp(-(1-t)*12);return [r,r*.86]},gold,1.2);
-  // A bead stretches as it falls, then vanishes inside the pool.
-  function bead(center,radius,elongation,base){
-   if(radius<.007)return;
-   const rings=[],nr=9,ns=12;
-   for(let i=0;i<=nr;i++){const t=i/nr,y=2*t-1,r=Math.max(.001,Math.sqrt(Math.max(0,1-y*y)))*(1+.27*y),ring=[];
-    for(let k=0;k<ns;k++){const a=k*2*Math.PI/ns,co=Math.cos(a),si=Math.sin(a),v=[r*co,y*elongation,r*si],n=unit([r*co,y/elongation,r*si]);ring.push({p:add(center,scale(v,radius)),n,col:colorMix(base,gold,.14+.16*t)})}rings.push(ring)}
-   for(let i=0;i<nr;i++)for(let k=0;k<ns;k++){const a=rings[i][k],b=rings[i][(k+1)%ns],c=rings[i+1][(k+1)%ns],d=rings[i+1][k];emit(a.p,b.p,c.p,a.n,b.n,c.n,a.col,b.col,c.col);emit(a.p,c.p,d.p,a.n,c.n,d.n,a.col,c.col,d.col)}
+  // Four longitudinal paper panels, with broad uninterrupted color planes.
+  for(let i=0;i<rows.length-1;i++)for(let k=0;k<4;k++){
+   const pulse=.5+.5*Math.sin((i+.5)*1.35-time*3.9),col=mixColor(colors[k],colors[1],pulse*.09),a=rows[i][k],b=rows[i][k+1],c=rows[i+1][k+1],d=rows[i+1][k];
+   tri(a,b,c,col);tri(a,c,d,col)
   }
-  for(let k=0;k<2;k++){const t=((phase+k*.53)%1+1)%1,fallT=t*t*(.72+.28*t),fade=smooth(t/.13)*smooth((1-t)/.12),c=fall(fallT);
-   bead([c[0]+.11+.027*Math.sin(t*7+k),c[1]+.02,c[2]+.05],.075*fade,1.3+.85*t,amber)
+  // A thin turned paper edge gives the ribbon material thickness.
+  for(let i=0;i<rows.length-1;i++)for(const k of [0,4]){
+   const a=rows[i][k],b=rows[i+1][k],c=add(b,[0,0,-.018]),d=add(a,[0,0,-.018]);tri(a,b,c,colors[3]);tri(a,c,d,colors[3])
   }
-  // Broad shallow amber pool: radial geometry changes as the falling stream arrives.
-  const center=fall(1),rings=[],ns=24,nr=5;
-  for(let r=0;r<=nr;r++){const t=r/nr,ring=[];for(let k=0;k<ns;k++){const a=k*2*Math.PI/ns,wave=.025*Math.sin(a*3-time*1.2)+.012*Math.sin(a*7+time*2),rad=t*(1+wave+.045*Math.sin(time*2));
-    const rr=.53+spread*.10,zz=.35+spread*.06,y=center[1]-.044+.065*(1-t*t)+.012*Math.sin(t*20-time*5)*(1-t);
-    const p=[center[0]+rr*rad*Math.cos(a),y,center[2]+zz*rad*Math.sin(a)],n=unit([Math.cos(a)*t*.22,1,Math.sin(a)*t*.25]);ring.push({p,n,col:colorMix(gold,deep,.23*t+.07*Math.sin(t*14-time*4))})}rings.push(ring)}
-  for(let r=0;r<nr;r++)for(let k=0;k<ns;k++){const a=rings[r][k],b=rings[r][(k+1)%ns],c=rings[r+1][(k+1)%ns],d=rings[r+1][k];emit(a.p,b.p,c.p,a.n,b.n,c.n,a.col,b.col,c.col);emit(a.p,c.p,d.p,a.n,c.n,d.n,a.col,c.col,d.col)}
+  // Origami droplets have pointed tails, not round glass beads. Their falling
+  // trajectories accelerate, and they shrink into the receiving folded pool.
+  for(let k=0;k<3;k++){
+   const t=((time*.66+k/3)%1+1)%1,q=t*t,fade=smooth(t/.12)*smooth((1-t)/.14),x=.55+.09*Math.sin(t*2.3+k),y=.18-1.27*q,z=.72+.055*Math.sin(k*2),r=.080*fade*(1+.12*spread),len=r*(1.65+.60*t);
+   if(r<.004)continue;
+   const top=[x-.035*fade,y+len,z],bottom=[x,y-len*.72,z],left=[x-r,y-.06*r,z],right=[x+r,y-.06*r,z],front=[x,y-.12*r,z+r*.78],rear=[x,y-.12*r,z-r*.54];
+   for(const [a,b,c,col] of [[top,left,front,colors[1]],[top,front,right,colors[0]],[bottom,front,left,colors[0]],[bottom,right,front,colors[2]],[top,rear,left,colors[2]],[top,right,rear,colors[3]],[bottom,left,rear,colors[3]],[bottom,rear,right,colors[2]]])tri(a,b,c,col)
+  }
+  // A shallow, irregular folded gold sheet receives the stream. A travelling
+  // ring of angular creases opens outward: liquid motion in paper vocabulary.
+  const center=[.44,-1.18,.60],n=8,rx=.53+spread*.10,rz=.34+spread*.06;
+  function ring(r,k){const a=k*2*Math.PI/n,rad=r*(1+.055*Math.sin(k*2.7)),wave=.017*Math.sin(r*11-time*3.8);return [center[0]+rx*rad*Math.cos(a),center[1]+.034*(1-r)+wave*(1-r),center[2]+rz*rad*Math.sin(a)]}
+  const radii=[0,.40,.74,1];for(let i=0;i<radii.length-1;i++)for(let k=0;k<n;k++){
+   const a=ring(radii[i],k),b=ring(radii[i],(k+1)%n),c=ring(radii[i+1],(k+1)%n),d=ring(radii[i+1],k),col=mixColor(colors[(k+i)%3],colors[1],.18+.08*Math.sin(time*3.8-i));
+   if(i>0)tri(a,b,c,col);tri(a,c,d,col)
+  }
  }
-
  function draw(W,H,phase,angle,pitch,spread,pointer,beat=0,wideLayout=W>760&&W/H>1.32){
   if((!ready&&!fallbackCtx)||!W||!H)return false;
   const data=[],scene=clamp(phase,0,2),oil=smooth(scene),grain=smooth(scene-1),px=pointer.on?clamp(pointer.x/W*2-1,-1,1):0,py=pointer.on?clamp(pointer.y/H*2-1,-1,1):0;
@@ -523,9 +516,9 @@ function createPaperTheatre(canvas,fallbackCtx){
   body(seed,bodyCenter,bodySize,[pitch*.78,angle+scene*.68,-.31],spread,0);
   // An inclined paper channel sits just behind the moving oil ribbon.
   if(liquidStrength>.008){const S=liquidStrength,place=v=>view(add([-.12,.06,0],scale(v,S)));
-    const left=[-.86,1.27,.04],right=[.28,.23,.49],side=unit([1.04,1.14,0]),edge=(p,k)=>add(p,add(scale(side,k),[0,0,-.12]));
+    const left=[-.89,1.30,.04],right=[.27,.23,.49],side=unit([1.04,1.14,0]),edge=(p,k)=>add(p,add(scale(side,k),[0,0,-.12]));
     const a=place(edge(left,-.35)),b=place(edge(left,.35)),c=place(edge(right,.27)),d=place(edge(right,-.27)),m=place(add(scale(add(left,right),.5),[0,0,-.16]));
-    tri(a,b,m,[.95,.84,.64]);tri(b,c,m,[.89,.74,.48]);tri(c,d,m,[.98,.90,.74]);tri(d,a,m,[.91,.79,.56]);
+    tri(a,b,m,[.94,.86,.72]);tri(b,c,m,[.86,.74,.56]);tri(c,d,m,[.97,.91,.80]);tri(d,a,m,[.90,.81,.67]);
     const pa=place([-.25,-1.24,.08]),pb=place([1.0,-1.24,.08]),pc=place([1.0,-1.24,1.03]),pd=place([-.25,-1.24,1.03]);tri(pa,pd,pc,[.94,.83,.62]);tri(pa,pc,pb,[.89,.75,.51])
   }
   // Sculptural oat stem and 14 solid folded grains emerge from the oil silhouette.
@@ -536,7 +529,7 @@ function createPaperTheatre(canvas,fallbackCtx){
   }
   // Three detached grain studies in the foreground; camera parallax makes the whole stage spatial.
   for(let i=0;i<3;i++){const a=i*2.1+.4+scene*.35,center=[Math.cos(a)*(1.22+spread*.18),-1.05+Math.sin(scene+i)*.045,Math.sin(a)*.68];body(seed,center,(.14+i*.018)*(1-liquidStrength),[.8,angle*.25+i,-.7+i*.6],spread*.12,i+2)}
-  const oilStart=data.length;buildOilFlow(data,view,liquidStrength,beat,spread,px,py);
+  const oilStart=data.length;buildFoldedOil(data,view,liquidStrength,beat,spread,px,py);
   // Frame the entire sculpture in the available composition, excluding the intentionally cropped terrain.
   const shiftX=stageShift+px*.055,shiftY=-py*.035,roomX=wide?Math.min(.53,.91-Math.abs(shiftX)):.90,roomY=.84;let projectedX=0,projectedY=0;
   for(let i=sculptureStart;i<data.length;i+=9){const depth=Math.max(.12,camera-data[i+2]);projectedX=Math.max(projectedX,Math.abs(data[i]/aspect/depth));projectedY=Math.max(projectedY,Math.abs(data[i+1]/depth))}
@@ -558,7 +551,7 @@ function initLivingGrain(){
  const motion=()=>!reduce&&!mobile();
  const scenes=[
  {kicker:"01 / 土地之源",head:"北纬41°，<br><em>一瓶鲜榨好油。</em>",text:"胡麻生于北方，粮香来自兴和。一粒种子，是贺氏故事的开始。",href:"#origin",link:"走进兴和"},
- {kicker:"02 / 工艺之心",head:"一粒胡麻，<br><em>一滴本味。</em>",text:"一缕金色油流，循着折痕滑落，汇成一滴好油。珍视原料，敬重手艺，让熟悉的胡麻香回到餐桌。",href:"#philosophy",link:"了解品牌理念"},
+ {kicker:"02 / 工艺之心",head:"一粒胡麻，<br><em>一滴本味。</em>",text:"循着折痕，一缕金色缓缓流下。从胡麻到油香，贺氏珍视原料，也敬重每一道手艺。",href:"#philosophy",link:"了解品牌理念"},
  {kicker:"03 / 日常之味",head:"一方水土，<br><em>一脉粮香。</em>",text:"一碗莜面，一份燕麦，一勺好油。来自兴和的粮食，终将在一日三餐中相逢。",href:"#products",link:"走进粮油展厅"}
  ];
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t);
