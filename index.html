@@ -39,6 +39,45 @@ dialog{border:0;padding:0;background:#f7f3e9;color:var(--ink);max-width:min(92vw
 @media(max-width:760px){.hero{padding-top:12px}.hero-art{display:flex;flex-direction:column;min-height:0}.hero-photo{min-height:0;aspect-ratio:1.48}.hero-art .hero-photo img{position:absolute;height:100%;aspect-ratio:auto;object-position:20% 50%}.hero-photo-index{bottom:10px;left:10px;font-size:9px;padding:4px 7px}.hero-copy{padding:25px 22px 29px}.hero-copy::before{width:21px;height:21px}.hero h1{font-size:clamp(33px,9.4vw,56px);margin:15px 0}.hero-issue{margin-top:7px;font-size:10px}.hero-copy p{font-size:14px}.latitude .lat-number{font-size:42vw}.craft-strip{grid-template-columns:1fr 1fr 1fr;padding:32px var(--pad);gap:0}.craft-title{grid-column:1/-1}.craft-item{padding:10px 9px}.craft-item svg{width:43px;height:56px;margin-bottom:9px}.craft-item h3{font-size:16px}.craft-item p,.craft-item a{font-size:10px}.craft-item>span{font-size:9px}.exhibit{grid-template-columns:1fr}.exhibit-info{border-left:1px solid var(--line);border-top:0}.product-tab{padding:6px 3px 10px}.platform-copy{padding-bottom:14px}}
 @media(max-width:360px){.craft-strip{grid-template-columns:1fr}.craft-item{border-left:0;border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:58px 1fr;column-gap:10px}.craft-item svg{grid-row:1/5;align-self:center;margin:0}.craft-item h3,.craft-item p,.craft-item a,.craft-item>span{grid-column:2}.craft-item a{justify-self:start}}
 
+
+/* V0.3 living grain — scroll-led point sculpture, never a photographic collage */
+.living-hero{height:225svh;position:relative;background:#eee5d4;scroll-margin-top:var(--header)}
+.living-stage{position:sticky;top:var(--header);height:calc(100svh - var(--header));min-height:530px;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(16px,2.5vw,34px) var(--pad) 14px;overflow:hidden}
+.living-top{display:flex;justify-content:space-between;gap:12px;font-size:10px;letter-spacing:.17em;color:var(--muted);padding-bottom:12px;border-bottom:1px solid var(--line);flex-shrink:0}
+.living-top i{display:inline-block;height:5px;width:5px;background:var(--rust);border-radius:50%;margin:0 6px 2px}
+.living-content{display:grid;grid-template-columns:.88fr 1.12fr;align-items:center;flex:1;min-height:0;gap:clamp(10px,3vw,44px)}
+.living-copy{padding:20px 0;position:relative;z-index:2}
+.living-kicker{font-size:11px;letter-spacing:.16em;color:var(--rust);display:flex;align-items:center;gap:10px}
+.living-dot{height:7px;width:7px;border-radius:50%;background:var(--rust);box-shadow:0 0 0 4px #95553918}
+.living-copy h1{font:500 clamp(42px,5.8vw,94px)/1.20 var(--serif);letter-spacing:-.055em;margin:24px 0 20px}
+.living-copy h1 em{font-style:normal;color:var(--rust)}
+.living-copy p{max-width:350px;color:#6b5945;font-size:clamp(14px,1.3vw,18px);line-height:1.95;min-height:3.9em}
+.living-actions{display:flex;align-items:center;gap:18px;margin-top:27px;flex-wrap:wrap}
+.living-link{display:inline-flex;justify-content:space-between;gap:24px;align-items:center;background:var(--ink);color:var(--cream);padding:13px 18px;font-size:13px;min-height:47px}
+.living-link:hover{background:var(--rust)}.living-link span{font-size:19px}.living-play,.living-reset{border:0;background:none;color:var(--brown);font-size:11px;padding:10px 0;border-bottom:1px solid #b9a27c;min-height:36px}
+.living-art{position:relative;height:100%;max-height:680px;min-height:0;isolation:isolate;background:#e8d9c0;border:1px solid #d5c0a0;overflow:hidden}
+.living-art::before,.living-art::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.living-art::before{background:#f3eadb;clip-path:polygon(0 0,100% 0,100% 18%,0 74%)}
+.living-art::after{background:#c4a275;opacity:.16;clip-path:polygon(100% 48%,100% 100%,0 100%)}
+.living-guide{position:absolute;width:min(100%,600px);height:100%;top:0;left:50%;transform:translateX(-50%);fill:none;stroke:#9f8057;stroke-opacity:.27;stroke-width:1;pointer-events:none}
+.art-coordinate,.art-edition{position:absolute;top:16px;color:#75644c;font-size:10px;letter-spacing:.13em;z-index:2;pointer-events:none}
+.art-coordinate{left:15px}.art-edition{right:15px;text-align:right;line-height:1.65}.art-edition b{color:var(--rust)}
+.living-fallback{position:absolute;inset:10%;height:80%;width:80%;pointer-events:none}.living-art.ready .living-fallback{display:none}
+#livingCanvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y;z-index:1}#livingCanvas.dragging{cursor:grabbing}#livingCanvas:focus-visible{outline-offset:-4px}
+.living-art-bottom{position:absolute;bottom:10px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:center;z-index:3;pointer-events:none;color:var(--muted);font-size:11px}.living-reset{pointer-events:auto}
+.living-controls{display:grid;grid-template-columns:repeat(3,1fr) auto;border-top:1px solid var(--line);margin-top:16px;flex-shrink:0;align-items:stretch}
+.living-controls button{position:relative;background:none;border:0;border-right:1px solid var(--line);text-align:left;padding:12px clamp(10px,2vw,26px);display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center;min-height:66px}
+.living-controls button:first-child{padding-left:0}.living-controls button span{font:13px Georgia,serif;color:var(--rust);grid-row:1/3;align-self:start;padding-top:4px}
+.living-controls button b{font:500 clamp(16px,2vw,25px)/1.5 var(--serif)}.living-controls button small{font-size:9px;letter-spacing:.11em;color:var(--muted)}
+.living-controls button[aria-pressed=true]{background:#d4a65119;color:var(--rust)}.living-controls button[aria-pressed=true]::before{content:"";height:3px;position:absolute;left:0;right:0;top:-1px;background:var(--rust)}
+.living-controls button:hover{background:#d4a65118}.living-skip{display:flex;align-items:center;gap:13px;padding:12px 0 12px 22px;color:var(--brown);font-size:12px}.living-skip span{font-size:20px}
+.living-track{height:2px;background:#cdbb9f;margin-top:4px;flex-shrink:0}.living-track i{display:block;height:100%;width:100%;background:var(--rust);transform-origin:left;transform:scaleX(0)}
+.cinema-band{padding:22px var(--pad) 0;background:var(--paper)}.cinema-band figure{position:relative;overflow:hidden;background:#dfc49a}.cinema-band img{aspect-ratio:2.05;object-fit:cover;object-position:left center}.cinema-band figcaption{position:absolute;right:0;bottom:0;width:42%;padding:clamp(18px,3vw,48px);background:#f7f2e9ed;display:flex;flex-direction:column;gap:13px}.cinema-band figcaption span{color:var(--muted);font-size:10px;letter-spacing:.16em}.cinema-band figcaption strong{font:500 clamp(23px,3vw,43px)/1.4 var(--serif)}.cinema-band figcaption a{font-size:12px;color:var(--rust)}
+@media(max-width:1000px){.living-copy h1{font-size:clamp(34px,5.8vw,64px)}.living-stage{min-height:500px}.living-content{grid-template-columns:.95fr 1.05fr;gap:20px}}
+@media(max-width:760px){.living-hero{height:auto}.living-stage{position:relative;top:auto;height:auto;min-height:0;padding:12px var(--pad) 14px}.living-top{font-size:9px;letter-spacing:.05em}.living-content{display:flex;flex-direction:column;gap:5px;align-items:stretch}.living-copy{padding:20px 0 10px}.living-copy h1{font-size:clamp(36px,9.5vw,55px);margin:13px 0 10px}.living-copy p{font-size:13px;min-height:0;line-height:1.8}.living-actions{margin-top:15px;gap:14px}.living-link{min-height:42px;padding:10px 14px}.living-art{height:auto;aspect-ratio:1.12;min-height:0}.art-coordinate,.art-edition{font-size:8px;top:11px}.living-art-bottom{font-size:10px}.living-controls{grid-template-columns:repeat(3,1fr);margin-top:12px}.living-controls button{padding:10px 8px;min-height:53px;gap:0 5px}.living-controls button:nth-child(3){border-right:0}.living-controls button b{font-size:16px}.living-controls button small{font-size:8px}.living-controls button span{font-size:10px}.living-skip{display:none}.living-track{display:none}.cinema-band img{aspect-ratio:1.5}.cinema-band figcaption{position:relative;width:100%;padding:20px;gap:8px;background:#eee5d4}.cinema-band figcaption strong{font-size:25px}}
+@media(max-height:620px) and (min-width:761px){.living-hero{height:auto}.living-stage{position:relative;top:auto;height:auto;min-height:0}.living-art{min-height:360px}.living-copy h1{font-size:44px}}
+@media(prefers-reduced-motion:reduce){.living-hero{height:auto}.living-stage{position:relative;top:auto}.living-stage{height:auto;min-height:0}.living-art{min-height:340px}}
+
 </style>
 </head>
 <body>
@@ -51,10 +90,35 @@ dialog{border:0;padding:0;background:#f7f3e9;color:var(--ink);max-width:min(92vw
 </nav><span class="nav-end">INNER MONGOLIA / 41°N</span><div class="progress" id="progress" aria-hidden="true"></div>
 </header>
 <main id="main">
-<section class="hero" id="home">
-<div class="hero-top"><span>贺氏香坊 / HESHI XIANGFANG</span><span>内蒙古 · 乌兰察布 · 兴和</span></div>
-<div class="hero-art"><div class="hero-photo"><img src="assets/brand-hero.webp" width="1500" height="844" alt="贺氏香坊亚麻籽油与谷物系列包装设计" fetchpriority="high" decoding="async"><span class="hero-photo-index" aria-hidden="true">FIG. 01 / 贺氏香坊</span></div><div class="hero-copy"><span class="eyebrow">兴和 · 内蒙古</span><span class="hero-issue" aria-hidden="true">41° N / EST. 1980s</span><h1>北纬41°，<br><em>一瓶鲜榨好油。</em></h1><p>胡麻生于北方，粮香来自兴和。从一粒种子到一日三餐，贺氏把对土地的珍视，留在每一份粮油里。</p><a class="hero-link" href="#origin">循着粮香，走近贺氏 <span class="arrow">↘</span></a></div></div>
-<div class="hero-bottom"><span>THE JOURNEY OF A SEED / 一粒种子的旅程</span><a href="#origin" class="scroll-indicator"><span></span>向下探索</a></div>
+<section class="living-hero" id="home" aria-label="一粒种子的旅程">
+<div class="living-stage" id="livingStage">
+  <div class="living-top"><span>贺氏香坊 / HESHI XIANGFANG</span><span>内蒙古 · 兴和 <i></i> 41° N</span></div>
+  <div class="living-content">
+    <div class="living-copy">
+      <div class="living-kicker"><span class="living-dot"></span><span id="livingKicker">01 / 土地之源</span></div>
+      <h1 id="livingHeadline">北纬41°，<br><em>一瓶鲜榨好油。</em></h1>
+      <p id="livingText">胡麻生于北方，粮香来自兴和。一粒种子，是贺氏故事的开始。</p>
+      <div class="living-actions"><a class="living-link" id="livingExplore" href="#origin">走进兴和 <span>↘</span></a><button class="living-play" type="button" id="livingPlay" aria-pressed="true">暂停动画</button></div>
+    </div>
+    <div class="living-art" id="livingArt">
+      <span class="art-coordinate">41° N / XINGHE</span><span class="art-edition">THE LIVING GRAIN<br>NO. <b id="livingNumber">01</b></span>
+      <svg class="living-guide" viewBox="0 0 600 600" aria-hidden="true"><circle cx="300" cy="300" r="220"/><circle cx="300" cy="300" r="182" stroke-dasharray="2 8"/><path d="M300 42V62M300 538V558M42 300H62M538 300H558M290 300H310M300 290V310"/></svg>
+      <svg class="living-fallback" viewBox="0 0 420 420" aria-hidden="true"><g transform="translate(210 210) rotate(-24)"><path d="M0-148C-100-70-101 68 0 148C101 68 100-70 0-148Z" fill="#d4a651"/><path d="M0-148L-65-8 0 148 65-8Z" fill="#a58262"/><path d="M0-148L0 148 65-8Z" fill="#955539"/><path d="M0-148V148" stroke="#f7f2e9" fill="none"/></g></svg>
+      <canvas id="livingCanvas" tabindex="0" role="img" aria-label="三维谷粒艺术装置，拖动旋转，方向键改变观察角度，回车切换形态" aria-describedby="livingHint"></canvas>
+      <div class="living-art-bottom"><span id="livingHint">移动鼠标 · 拖动旋转</span><button type="button" class="living-reset" id="livingReset" aria-label="复位观察角度">复位 ↺</button></div>
+    </div>
+  </div>
+  <div class="living-controls" role="group" aria-label="选择种子旅程的场景">
+    <button data-living="0" type="button" aria-pressed="true"><span>01</span><b>一粒种子</b><small>THE SEED</small></button>
+    <button data-living="1" type="button" aria-pressed="false"><span>02</span><b>一滴好油</b><small>THE OIL</small></button>
+    <button data-living="2" type="button" aria-pressed="false"><span>03</span><b>一方粮香</b><small>THE GRAIN</small></button>
+    <a class="living-skip" href="#origin">继续探索 <span>↓</span></a>
+  </div>
+  <div class="living-track" aria-hidden="true"><i id="livingTrack"></i></div>
+</div>
+</section>
+<section class="cinema-band" aria-label="贺氏香坊产品系列">
+<figure><img src="assets/brand-hero.webp" width="1500" height="844" alt="贺氏香坊亚麻籽油与莜麦产品包装设计" fetchpriority="high" decoding="async"><figcaption><span>FROM SEED TO TABLE</span><strong>从田间，到一日三餐。</strong><a href="#products">走进粮油展厅 ↗</a></figcaption></figure>
 </section>
 <section id="origin" class="section">
 <div class="chapter"><strong>01 / 兴和之源</strong><span>THE LAND</span></div>
@@ -107,7 +171,7 @@ dialog{border:0;padding:0;background:#f7f3e9;color:var(--ink);max-width:min(92vw
 <div class="chapter"><strong>05 / 数字化服务</strong><span>BUSINESS SERVICES</span></div>
 <div class="digital-head reveal"><h2 class="display">好粮油，<br>也需<em>好伙伴。</em></h2><p>从了解市场需求，到服务每一位合作伙伴。两套数字化平台，为粮油经营与渠道合作提供新的支撑。</p></div>
 <div class="platforms reveal">
-<a class="platform" href="https://liangebra.github.io/grain-insight/"><div class="platform-label"><span>01 / GRAIN INSIGHT</span><span>需求与经营</span></div><div class="platform-art"><img src="assets/brand-family.webp" width="1500" height="844" alt="贺氏香坊粮油产品系列" loading="lazy"></div><div class="platform-copy"><div><h3>粮需智策</h3><p>读懂需求，做好经营。为企业、经销商与餐饮商户提供适合各自场景的经营服务。</p></div><span class="platform-arrow" aria-hidden="true">↗</span></div></a>
+<a class="platform" href="https://liangebra.github.io/grain-insight/"><div class="platform-label"><span>01 / GRAIN INSIGHT</span><span>需求与经营</span></div><div class="platform-art"><img src="assets/brand-hero.webp" width="1500" height="844" alt="贺氏香坊粮油产品系列" loading="lazy"></div><div class="platform-copy"><div><h3>粮需智策</h3><p>读懂需求，做好经营。为企业、经销商与餐饮商户提供适合各自场景的经营服务。</p></div><span class="platform-arrow" aria-hidden="true">↗</span></div></a>
 <a class="platform" href="https://liangebra.github.io/grain-channel/"><div class="platform-label"><span>02 / GRAIN CHANNEL</span><span>渠道与合作</span></div><div class="platform-art"><img src="assets/channel-partnership.webp" width="1500" height="844" alt="粮渠智选合作服务主题设计" loading="lazy"></div><div class="platform-copy"><div><h3>粮渠智选</h3><p>让合作有据可依，让渠道有序生长。面向企业的合作伙伴管理与区域协同服务。</p></div><span class="platform-arrow" aria-hidden="true">↗</span></div></a>
 </div></section>
 </main>
@@ -153,6 +217,79 @@ function updateScroll(){pending=false;const max=document.documentElement.scrollH
 function requestScroll(){if(!pending){pending=true;requestAnimationFrame(updateScroll)}}
 window.addEventListener("scroll",requestScroll,{passive:true});window.addEventListener("resize",requestScroll);updateScroll();
 if("IntersectionObserver" in window&&!reduce){const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("visible");observer.unobserve(entry.target)}}),{threshold:.08});document.documentElement.classList.add("js");document.querySelectorAll(".reveal").forEach(el=>observer.observe(el))}
+
+/* Living Grain: deterministic 3D point correspondences, scroll morph, and pointer dynamics. */
+function initLivingGrain(){
+ const cv=$("livingCanvas"),art=$("livingArt"),section=$("home"),stage=$("livingStage");
+ if(!cv||!art||!section||!stage)return;
+ const buttons=Array.from(document.querySelectorAll("[data-living]"));
+ const mobile=()=>window.matchMedia("(max-width:760px), (max-height:620px)").matches;
+ const motion=()=>!reduce&&!mobile();
+ const scenes=[
+ {kicker:"01 / 土地之源",head:"北纬41°，<br><em>一瓶鲜榨好油。</em>",text:"胡麻生于北方，粮香来自兴和。一粒种子，是贺氏故事的开始。",href:"#origin",link:"走进兴和"},
+ {kicker:"02 / 工艺之心",head:"一粒胡麻，<br><em>一滴本味。</em>",text:"从种子到油滴，珍视原料，也敬重压榨的手艺。把熟悉的胡麻香带回餐桌。",href:"#philosophy",link:"了解品牌理念"},
+ {kicker:"03 / 日常之味",head:"一方水土，<br><em>一脉粮香。</em>",text:"一碗莜面，一份燕麦，一勺好油。来自兴和的粮食，终将在一日三餐中相逢。",href:"#products",link:"走进粮油展厅"}
+ ];
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t);
+ let current=0,desired=0,phase=0,playing=!reduce,visible=true,raf=0,last=0,disposed=false,dirty=true,W=0,H=0,dpr=1,angle=-.34,targetAngle=-.34,pitch=-.12,targetPitch=-.12,drag=null;
+ const pointer={x:0,y:0,on:false},ctx=cv.getContext&&cv.getContext("2d");
+ if(!ctx){$("livingPlay").hidden=true;$("livingReset").hidden=true;cv.hidden=true}
+ const N=720,points=[];
+ const golden=Math.PI*(3-Math.sqrt(5)),palette=["#8b512e","#b4783c","#d4a651","#c49346","#f6e3b5","#9c613d"];
+ // Common low-discrepancy coordinates preserve each particle's identity through morphs.
+ for(let i=0;i<N;i++){const u=(i+.5)/N,t=2*u-1,a=i*golden,r=Math.sqrt(Math.max(0,1-t*t)),c=Math.cos(a),sn=Math.sin(a);
+  const seed=[.66*r*c*(1-.13*t),1.18*t,.32*r*sn*(1-.13*t)];
+  const v=(t+1)/2,dr=Math.sqrt(Math.max(0,1-t*t))*(1.30-.72*v);
+  const drop=[.78*dr*c,1.25*t,.67*dr*sn];
+  const stalk=i<110,side=i%2===0?-1:1,cluster=Math.floor((i-110)/46),q=(i%46+.5)/46,theta=i*golden,rr=Math.sqrt(Math.max(0,1-(2*q-1)**2));
+  let oat=stalk?[.065*Math.cos(a),-1.34+2.68*u/.153,.065*Math.sin(a)]:[side*(.19+Math.max(0,cluster)*.014)+side*.23*(2*q-1)+.095*rr*Math.cos(theta),-.83+Math.max(0,cluster)*.139+.16*(2*q-1),.14*rr*Math.sin(theta)];
+  if(stalk)oat[1]=-1.33+2.65*i/109;
+  points.push({poses:[seed,drop,oat],color:palette[i%palette.length],size:.75+(i%7)*.12,dx:0,dy:0,vx:0,vy:0});
+ }
+ function setScene(index){index=clamp(index,0,2);if(index!==current||!$("livingHeadline").dataset.scene){current=index;const sc=scenes[index];$("livingHeadline").innerHTML=sc.head;$("livingHeadline").dataset.scene=String(index);$("livingKicker").textContent=sc.kicker;$("livingText").textContent=sc.text;$("livingExplore").href=sc.href;$("livingExplore").innerHTML=sc.link+' <span>↘</span>';$("livingNumber").textContent="0"+(index+1);buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));if(!reduce&&$("livingHeadline").animate)$("livingHeadline").animate([{opacity:.45,transform:"translateY(7px)"},{opacity:1,transform:"translateY(0)"}],{duration:280,easing:"ease-out"})}}
+ function schedule(){if(ctx&&!raf&&!disposed&&visible&&!document.hidden)raf=requestAnimationFrame(frame)}
+ function updateScroll(){if(!motion()){section.style.height="";return}const rect=section.getBoundingClientRect(),travel=Math.max(1,section.offsetHeight-stage.offsetHeight),top=stage.offsetHeight>0?parseFloat(getComputedStyle(stage).top)||0:0,progress=clamp((top-rect.top)/travel,0,1);desired=progress*2;$("livingTrack").style.transform="scaleX("+progress+")";setScene(Math.round(desired));dirty=true;schedule()}
+ function choose(i,scroll=true){i=clamp(i,0,2);desired=i;setScene(i);dirty=true;if(scroll&&motion()){const rect=section.getBoundingClientRect(),travel=Math.max(1,section.offsetHeight-stage.offsetHeight),top=parseFloat(getComputedStyle(stage).top)||0;window.scrollTo({top:window.scrollY+rect.top-top+travel*i/2,behavior:reduce?"auto":"smooth"})}else if(reduce||!ctx){phase=desired;draw(0)}schedule()}
+ function draw(dt){if(!ctx||!W||!H)return;ctx.clearRect(0,0,W,H);
+  const scale=Math.min(W,H)*.30,cy=H*.50,cx=W*.50;
+  const base=Math.floor(clamp(phase,0,2)),next=Math.min(2,base+1),k=smooth(clamp(phase-base,0,1)),co=Math.cos(angle),si=Math.sin(angle),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const queue=[];
+  for(const p of points){const a=p.poses[base],b=p.poses[next];let x=mix(a[0],b[0],k),y=mix(a[1],b[1],k),z=mix(a[2],b[2],k);
+   const xx=x*co+z*si,zz=-x*si+z*co,yy=y*cp-zz*sp,depth=y*sp+zz*cp;
+   const perspective=4.7/(4.7-depth),px=cx+xx*scale*perspective,py=cy-yy*scale*perspective;
+   if(dt>0&&!reduce){let fx=-p.dx*.055,fy=-p.dy*.055;if(pointer.on&&!drag){const dx=px+p.dx-pointer.x,dy=py+p.dy-pointer.y,d=Math.hypot(dx,dy);if(d<82&&d>1){const force=(1-d/82)*1.15;fx+=dx/d*force;fy+=dy/d*force}}p.vx=(p.vx+fx)*.86;p.vy=(p.vy+fy)*.86;p.dx+=p.vx;p.dy+=p.vy}
+   queue.push({x:px+p.dx,y:py+p.dy,z:depth,color:p.color,size:p.size*perspective*(.9+scale/175)});
+  }
+  ctx.fillStyle="#76502b";ctx.globalAlpha=.10;ctx.beginPath();ctx.ellipse(cx,cy+scale*1.40,scale*.63,scale*.075,0,0,Math.PI*2);ctx.fill();
+  queue.sort((a,b)=>a.z-b.z);
+  for(const p of queue){ctx.globalAlpha=clamp(.53+p.z*.25,.34,.96);ctx.fillStyle=p.color;ctx.beginPath();ctx.ellipse(p.x,p.y,p.size*1.65,p.size*.68,angle*.45+p.z*.7,0,Math.PI*2);ctx.fill()}
+  ctx.globalAlpha=1;
+ }
+ function frame(t){raf=0;if(disposed||document.hidden||!visible)return;const dt=last?Math.min(40,t-last):16;last=t;
+  if(playing&&!drag&&!pointer.on)targetAngle+=dt*.00021;
+  const rate=1-Math.pow(.86,dt/16);phase=mix(phase,desired,rate);angle=mix(angle,targetAngle,rate);pitch=mix(pitch,targetPitch,rate);draw(dt);dirty=false;
+  if(playing||pointer.on||drag||Math.abs(phase-desired)>.0005||Math.abs(angle-targetAngle)>.0005||Math.abs(pitch-targetPitch)>.0005||points.some(p=>Math.abs(p.dx)+Math.abs(p.dy)+Math.abs(p.vx)+Math.abs(p.vy)>.04))schedule();else last=0;
+ }
+ function resize(){if(!ctx)return;const r=art.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw(0);updateScroll();schedule()}
+ function syncPlay(){$("livingPlay").textContent=playing?"暂停动画":"继续动画";$("livingPlay").setAttribute("aria-pressed",String(playing))}
+ function manual(){playing=false;syncPlay()}
+ buttons.forEach((b,i)=>b.addEventListener("click",()=>choose(i)));
+ $("livingPlay").addEventListener("click",()=>{playing=!playing;syncPlay();schedule()});
+ $("livingReset").addEventListener("click",()=>{targetAngle=-.34;targetPitch=-.12;manual();schedule()});
+ cv.addEventListener("pointerdown",e=>{if(e.button!==0||e.isPrimary===false||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:targetAngle,p:targetPitch,touch:e.pointerType==="touch",moved:false};if(!drag.touch){try{cv.setPointerCapture(e.pointerId)}catch(_){}}});
+ cv.addEventListener("pointermove",e=>{const r=cv.getBoundingClientRect();pointer.x=e.clientX-r.left;pointer.y=e.clientY-r.top;pointer.on=e.pointerType!=="touch";if(drag&&e.pointerId===drag.id){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)>7){if(drag.touch&&Math.abs(dy)>Math.abs(dx)*1.2){drag=null;return}drag.moved=true;manual();cv.classList.add("dragging");try{cv.setPointerCapture(e.pointerId)}catch(_){}}if(drag.moved){targetAngle=drag.a+dx*.012;targetPitch=clamp(drag.p+dy*.009,-.8,.8)}}schedule()});
+ function end(e){if(!drag||drag.id!==e.pointerId)return;drag=null;cv.classList.remove("dragging");try{if(cv.hasPointerCapture(e.pointerId))cv.releasePointerCapture(e.pointerId)}catch(_){}schedule()}
+ ["pointerup","pointercancel","lostpointercapture"].forEach(e=>cv.addEventListener(e,end));
+ cv.addEventListener("pointerleave",()=>{pointer.on=false;schedule()});
+ cv.addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","Enter"," "].includes(e.key)){e.preventDefault();if(e.key==="Enter"||e.key===" "){choose((current+1)%3);return}manual();if(e.key==="Home"){targetAngle=-.34;targetPitch=-.12}else if(e.key==="ArrowLeft"||e.key==="ArrowRight")targetAngle+=e.key==="ArrowRight"?.32:-.32;else targetPitch=clamp(targetPitch+(e.key==="ArrowDown"?.18:-.18),-.8,.8);schedule()}});
+ window.addEventListener("scroll",updateScroll,{passive:true});window.addEventListener("resize",resize);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;last=0}else schedule()});
+ if("IntersectionObserver" in window){const io=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(!visible){if(raf)cancelAnimationFrame(raf);raf=0;last=0}else{updateScroll();schedule()}},{rootMargin:"80px"});io.observe(section)}
+ if("ResizeObserver" in window)new ResizeObserver(resize).observe(art);
+ if(ctx){art.classList.add("ready");resize()}setScene(0);syncPlay();updateScroll();
+}
+initLivingGrain();
+
 })();
 </script>
 </body>
