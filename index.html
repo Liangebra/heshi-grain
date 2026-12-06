@@ -144,10 +144,46 @@ dialog{border:0;padding:0;background:#f7f3e9;color:var(--ink);max-width:min(92vw
 @media(max-width:350px){.living-controls button small{display:none}.living-controls button span{grid-row:auto}.living-controls button b{font-size:13px}}
 @media(prefers-reduced-motion:reduce){#paperSeeds{display:none}}
 
+
+/* V0.5 / paper theatre — cinematic scale, real depth and a hand-driven paper gesture */
+.living-hero{height:245svh}
+.living-stage{padding-left:clamp(20px,4.5vw,86px);padding-right:clamp(20px,4.5vw,86px)}
+.living-content{grid-template-columns:minmax(0,.69fr) minmax(0,1.31fr);gap:clamp(16px,3vw,54px)}
+.living-copy h1{font-size:clamp(38px,4.65vw,78px);line-height:1.2}
+.living-art{max-height:850px;border:0;background:#f2e6d1;box-shadow:0 8px 0 #6e511e0c}
+.living-art::before{display:block;z-index:0;clip-path:polygon(0 0,100% 0,100% 100%,0 100%);background:linear-gradient(152deg,#fffaf0,#e9d7b8);opacity:.65}
+.living-paper{opacity:.39}
+.living-light{position:absolute;inset:0;background:radial-gradient(ellipse at 48% 18%,#fff9eac9,transparent 62%);pointer-events:none}
+#livingGL{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;visibility:hidden}
+#livingGL.gl-ready{visibility:visible}
+#livingCanvas{z-index:2}
+.art-coordinate,.art-edition{z-index:3}
+.living-art-bottom{z-index:4;bottom:13px;left:16px;right:16px}
+.living-art-tools{display:flex;gap:6px;pointer-events:auto}
+.living-art-tools button[aria-pressed=true]{background:#6e511e;color:#fffdfa}
+.living-art-tools .living-reset{box-shadow:0 2px 0 #6e511e12}
+#paperCursor{position:fixed;top:0;left:0;z-index:45;pointer-events:none;opacity:0;transition:opacity .15s}
+#paperCursor.shown{opacity:1}
+#paperCursor i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border:1px solid #95553980;transform:rotate(45deg);transition:width .18s,height .18s,left .18s,top .18s,background .18s,border-radius .18s}
+#paperCursor.art-mode i{width:46px;height:46px;left:-23px;top:-23px;border-color:#95553990;background:#fffdfa2a}
+#paperCursor.link-mode i{width:42px;height:42px;left:-21px;top:-21px;border-color:#d4a651;background:#d4a65124}
+#paperCursor b{display:none;position:absolute;top:29px;left:19px;background:#6e511e;color:#fffdfa;padding:4px 8px;white-space:nowrap;font-size:10px;font-weight:500}
+#paperCursor.art-mode b{display:block}
+#paperBursts{position:fixed;inset:0;pointer-events:none;z-index:44;overflow:hidden}
+#paperBursts i{position:absolute;width:9px;height:13px;clip-path:polygon(0 0,100% 25%,38% 100%);animation:paperBurst .58s cubic-bezier(.13,.65,.23,1) both}
+@keyframes paperBurst{from{opacity:.9;transform:translate(-50%,-50%) rotate(0) scale(.6)}to{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--spin)) scale(.3)}}
+.living-actions a,.living-actions button,.living-art-tools button,.living-controls button{transition:transform .18s ease-out,background .2s,color .2s}
+.paper-reveal{perspective:1000px}
+.paper-reveal figcaption{border-top:1px solid #d4a651}
+@media(max-width:1000px){.living-content{grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr);gap:15px}.living-copy h1{font-size:clamp(32px,4.9vw,58px)}}
+@media(max-width:760px){.living-hero{height:auto}.living-stage{padding:12px var(--pad) 14px}.living-content{display:flex;gap:8px}.living-copy h1{font-size:clamp(34px,9vw,51px)}.living-art{aspect-ratio:1.03}.living-art-bottom{left:9px;right:9px;bottom:7px}.living-art-tools{gap:4px}.living-art-tools button{padding:5px 7px;font-size:10px}.living-art-bottom>span{font-size:9px}}
+@media(max-height:620px) and (min-width:761px){.living-hero{height:auto}}
+@media(prefers-reduced-motion:reduce){.living-hero{height:auto}#paperCursor,#paperBursts{display:none}}
+
 </style>
 </head>
 <body>
-<canvas id="paperSeeds" aria-hidden="true"></canvas>
+<canvas id="paperSeeds" aria-hidden="true"></canvas><div id="paperCursor" aria-hidden="true"><i></i><b>展开</b></div><div id="paperBursts" aria-hidden="true"></div>
 <a class="skip" href="#main">跳至正文</a>
 <header class="site-header">
 <a class="brand" href="#home" aria-label="贺氏粮油首页"><img src="assets/mark.svg" width="40" height="40" alt=""><span class="brand-text"><b>贺氏粮油</b><small>HESHI · GRAIN &amp; OIL</small></span></a>
@@ -167,12 +203,12 @@ dialog{border:0;padding:0;background:#f7f3e9;color:var(--ink);max-width:min(92vw
       <p id="livingText">胡麻生于北方，粮香来自兴和。一粒种子，是贺氏故事的开始。</p>
       <div class="living-actions"><a class="living-link" id="livingExplore" href="#origin">走进兴和 <span>↘</span></a><button class="living-play" type="button" id="livingPlay" aria-pressed="true">暂停旋转</button></div>
     </div>
-    <div class="living-art" id="livingArt">
+    <div class="living-art" id="livingArt"><div class="living-light" aria-hidden="true"></div>
       <span class="art-coordinate">41° N / XINGHE</span><span class="art-edition">THE LIVING GRAIN<br>NO. <b id="livingNumber">01</b></span>
       <svg class="living-paper" viewBox="0 0 600 600" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H600V138L218 328 0 180Z" fill="#f9f3e8"/><path d="M0 180L218 328 0 514Z" fill="#ead9bc"/><path d="M218 328L600 138V420Z" fill="#e1c9a1"/><path d="M218 328L600 420 600 600 0 600 0 514Z" fill="#f1e5d1"/><path d="M0 514L218 328 600 420" fill="none" stroke="#c9af86" stroke-opacity=".32"/><path d="M218 328L600 138" fill="none" stroke="#fffdf7" stroke-opacity=".75"/></svg>
       <svg class="living-fallback" viewBox="0 0 420 420" aria-hidden="true"><g transform="translate(210 210) rotate(-24)"><path d="M0-148C-100-70-101 68 0 148C101 68 100-70 0-148Z" fill="#d4a651"/><path d="M0-148L-65-8 0 148 65-8Z" fill="#a58262"/><path d="M0-148L0 148 65-8Z" fill="#955539"/><path d="M0-148V148" stroke="#f7f2e9" fill="none"/></g></svg>
-      <canvas id="livingCanvas" tabindex="0" role="img" aria-label="三维谷粒艺术装置，拖动旋转，方向键改变观察角度，回车切换形态" aria-describedby="livingHint"></canvas>
-      <div class="living-art-bottom"><span id="livingHint">移动鼠标 · 拖动旋转</span><button type="button" class="living-reset" id="livingReset" aria-label="复位观察角度">复位 ↺</button></div>
+      <canvas id="livingGL" aria-hidden="true"></canvas><canvas id="livingCanvas" tabindex="0" role="img" aria-label="三维折纸艺术装置，单击展开或聚合，拖动旋转，方向键改变观察角度，回车展开或聚合" aria-describedby="livingHint"></canvas>
+      <div class="living-art-bottom"><span id="livingHint">单击展开 · 拖动旋转</span><div class="living-art-tools"><button type="button" id="livingFold" class="living-reset" aria-pressed="false">展开折纸</button><button type="button" class="living-reset" id="livingReset" aria-label="复位观察角度">复位 ↺</button></div></div>
     </div>
   </div>
   <div class="living-controls" role="group" aria-label="选择种子旅程的场景">
@@ -185,7 +221,7 @@ dialog{border:0;padding:0;background:#f7f3e9;color:var(--ink);max-width:min(92vw
 </div>
 </section>
 <section class="cinema-band" aria-label="贺氏香坊产品系列">
-<figure><img src="assets/brand-hero.webp" width="1500" height="844" alt="贺氏香坊亚麻籽油与莜麦产品包装设计" fetchpriority="high" decoding="async"><figcaption><span>FROM SEED TO TABLE</span><strong>从田间，到一日三餐。</strong><a href="#products">走进粮油展厅 ↗</a></figcaption></figure>
+<figure class="paper-reveal"><img src="assets/brand-hero.webp" width="1500" height="844" alt="贺氏香坊亚麻籽油与莜麦产品包装设计" fetchpriority="high" decoding="async"><figcaption><span>FROM SEED TO TABLE</span><strong>从田间，到一日三餐。</strong><a href="#products">走进粮油展厅 ↗</a></figcaption></figure>
 </section>
 <section id="origin" class="section">
 <div class="chapter"><strong>01 / 兴和之源</strong><span>THE LAND</span></div>
@@ -286,6 +322,65 @@ window.addEventListener("scroll",requestScroll,{passive:true});window.addEventLi
 if("IntersectionObserver" in window&&!reduce){const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("visible");observer.unobserve(entry.target)}}),{threshold:.08});document.documentElement.classList.add("js");document.querySelectorAll(".reveal").forEach(el=>observer.observe(el))}
 
 /* Living Grain: deterministic 3D point correspondences, scroll morph, and pointer dynamics. */
+
+/* Self-contained WebGL paper theatre. World-space triangles, perspective,
+   depth buffer, face lighting and articulated mesh. No external dependency. */
+function createPaperTheatre(canvas){
+ if(!canvas)return null;
+ let gl;try{gl=canvas.getContext("webgl",{alpha:true,antialias:true,depth:true,premultipliedAlpha:false,preserveDrawingBuffer:false})}catch(_){return null}
+ if(!gl)return null;
+ const vertexSource="attribute vec3 aPosition;attribute vec3 aNormal;attribute vec3 aColor;uniform float uAspect;uniform float uCamera;uniform float uFocal;uniform vec2 uShift;varying vec3 vColor;varying vec3 vNormal;varying vec3 vPos;void main(){float d=uCamera-aPosition.z;float n=0.1;float f=35.0;gl_Position=vec4(aPosition.x*uFocal/uAspect+uShift.x*d,aPosition.y*uFocal+uShift.y*d,((f+n)/(f-n))*d-2.0*f*n/(f-n),d);vColor=aColor;vNormal=aNormal;vPos=aPosition;}";
+ const fragmentSource="precision mediump float;varying vec3 vColor;varying vec3 vNormal;varying vec3 vPos;uniform vec3 uLight;uniform float uCamera;void main(){vec3 n=normalize(vNormal);vec3 l=normalize(uLight);float lambert=max(0.0,dot(n,l));vec3 h=normalize(l+normalize(vec3(0.0,0.0,uCamera)-vPos));float spec=pow(max(0.0,dot(n,h)),24.0)*0.13;float back=max(0.0,dot(n,normalize(vec3(2.0,0.7,-3.0))))*0.11;vec3 color=vColor*(0.53+0.52*lambert+back)+vec3(1.0,0.88,0.67)*spec;gl_FragColor=vec4(clamp(color,0.0,1.0),1.0);}";
+ function shader(type,source){const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh)||"shader");return sh}
+ let program,buffer,locations;
+ function prepare(){const v=shader(gl.VERTEX_SHADER,vertexSource),q=shader(gl.FRAGMENT_SHADER,fragmentSource);program=gl.createProgram();gl.attachShader(program,v);gl.attachShader(program,q);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program)||"link");gl.deleteShader(v);gl.deleteShader(q);buffer=gl.createBuffer();locations={};for(const a of ["aPosition","aNormal","aColor"])locations[a]=gl.getAttribLocation(program,a);for(const u of ["uAspect","uCamera","uFocal","uShift","uLight"])locations[u]=gl.getUniformLocation(program,u);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0)}
+ try{prepare()}catch(_){return null}
+ let ready=true;
+ canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();ready=false;canvas.classList.remove("gl-ready");canvas.dispatchEvent(new Event("paper-render-change"))});
+ canvas.addEventListener("webglcontextrestored",()=>{try{prepare();ready=true;canvas.classList.add("gl-ready");canvas.dispatchEvent(new Event("paper-render-change"))}catch(_){ready=false}});
+ canvas.classList.add("gl-ready");
+ const palette=[[.76,.49,.22],[.88,.64,.29],[.64,.36,.18],[.92,.74,.43],[.80,.55,.30],[.72,.45,.27]];
+ const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),scale=(a,k)=>a.map(v=>v*k),dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>scale(a,1/(Math.hypot(...a)||1));
+ const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+ function rotate(v,x,y,z=0){let [a,b,c]=v,co=Math.cos(x),si=Math.sin(x);[b,c]=[b*co-c*si,b*si+c*co];co=Math.cos(y);si=Math.sin(y);[a,c]=[a*co+c*si,-a*si+c*co];co=Math.cos(z);si=Math.sin(z);return[a*co-b*si,a*si+b*co,c]}
+ const N=12,R=9,seed=[],drop=[],faces=[];
+ for(let r=0;r<R;r++){const t=-1+2*r/(R-1),v=(t+1)/2,rad=Math.max(.015,Math.sqrt(Math.max(0,1-t*t)));for(let i=0;i<N;i++){const a=i*2*Math.PI/N+(r%2)*Math.PI/N;
+  seed.push([rad*.69*Math.cos(a)*(1-.12*t)+.07*t*t,1.22*t,rad*.33*Math.sin(a)]);
+  const rr=rad*(1.35-.83*v);drop.push([rr*.77*Math.cos(a),1.27*t,rr*.65*Math.sin(a)]);
+ }}
+ function face(a,b,c){const p=seed[a],q=seed[b],r=seed[c],normal=cross(sub(q,p),sub(r,p)),center=scale(add(add(p,q),r),1/3);if(dot(normal,[center[0],center[1]*.2,center[2]])<0)[b,c]=[c,b];faces.push([a,b,c])}
+ for(let r=0;r<R-1;r++)for(let i=0;i<N;i++){const a=r*N+i,b=r*N+(i+1)%N,c=(r+1)*N+(i+1)%N,d=(r+1)*N+i;if((r+i)%2){face(a,b,d);face(b,c,d)}else{face(a,b,c);face(a,c,d)}}
+ for(let i=1;i<N-1;i++){face(0,i+1,i);face((R-1)*N,(R-1)*N+i,(R-1)*N+i+1)}
+ function draw(W,H,phase,angle,pitch,spread,pointer){
+  if(!ready||!W||!H)return false;
+  const data=[],scene=clamp(phase,0,2),oil=smooth(scene),grain=smooth(scene-1),px=pointer.on?clamp(pointer.x/W*2-1,-1,1):0,py=pointer.on?clamp(pointer.y/H*2-1,-1,1):0;
+  const camera=5.2-.62*Math.sin(Math.PI*scene/2)+.5*grain+.42*spread,aspect=W/H;
+  const viewPitch=.19+.24*grain-.12*oil+py*.07,viewYaw=-.10+.23*scene+px*.13;
+  const view=v=>rotate(v,viewPitch,viewYaw);
+  function tri(a,b,c,color){const n=unit(cross(sub(b,a),sub(c,a)));for(const p of [a,b,c])data.push(...p,...n,...color)}
+  // Low, folded paper terraces: their real geometry is visible as the camera moves.
+  const terraces=[[-2.7,-1.7,2.7,3.0,[.89,.80,.64]],[-2.3,-1.4,2.3,1.95,[.95,.87,.72]],[-1.65,-1.29,1.65,1.25,[.85,.71,.48]]];
+  for(let i=0;i<terraces.length;i++){const [l,y,r,z,col]=terraces[i];const a=view([l,y,-z]),b=view([r,y+.12*Math.sin(scene+i),-z]),c=view([r,y-.05,z]),d=view([l,y-.06,z]),m=view([.13,y+.13,.15]);tri(a,m,b,col);tri(b,m,c,scale(col,.94));tri(c,m,d,scale(col,.88));tri(d,m,a,scale(col,.97))}
+  const body=(vertices,center,size,rot,explosion,offset)=>{if(size<.012)return;const verts=vertices.map(v=>view(add(rotate(scale(v,size),...rot),center)));const middle=view(center);faces.forEach(([a,b,c],i)=>{let p=verts[a],q=verts[b],r=verts[c];const mid=scale(add(add(p,q),r),1/3),out=unit(sub(mid,middle)),w=explosion*(.45+(i%9)*.057);if(w>.001){const shift=scale(out,w);p=add(p,shift);q=add(q,shift);r=add(r,shift)}tri(p,q,r,palette[(i+offset)%palette.length])})};
+  const merged=seed.map((v,i)=>v.map((q,k)=>mix(q,drop[i][k],oil)));
+  const bodySize=(1-grain)*(.94+.12*oil),bodyCenter=[-.10-.23*grain,.07+.19*oil,0];
+  body(merged,bodyCenter,bodySize,[pitch*.78,angle+scene*.68,-.31+oil*.29],spread*.95,0);
+  // Sculptural oat stem and 14 solid folded grains emerge from the oil silhouette.
+  if(grain>.012){const r=angle*.48+scene*.26;const turn=v=>rotate(v,pitch*.36,r,-.18);const stem=(v)=>view(turn(v));const w=.033*grain,y0=-1.18*grain,y1=1.20*grain;
+   const a=stem([-w,y0,0]),b=stem([w,y0,0]),c=stem([w,y1,0]),d=stem([-w,y1,0]);tri(a,b,c,[.53,.37,.16]);tri(a,c,d,[.67,.47,.23]);
+   const aa=stem([0,y0,-w]),bb=stem([0,y0,w]),cc=stem([0,y1,w]),dd=stem([0,y1,-w]);tri(aa,bb,cc,[.65,.47,.24]);tri(aa,cc,dd,[.72,.51,.25]);
+   for(let k=0;k<7;k++)for(const side of [-1,1]){const y=-.67+k*.255,x=side*(.26-.013*k),center=turn([x*grain,y*grain,0]);body(seed,center,grain*(.28-.009*k),[pitch*.32,r+side*.25,side*-.78-.18],spread*.55,k+1)}
+  }
+  // Three detached grain studies in the foreground; camera parallax makes the whole stage spatial.
+  for(let i=0;i<3;i++){const a=i*2.1+.4+scene*.35,center=[Math.cos(a)*(1.22+spread*.18),-1.05+Math.sin(scene+i)*.045,Math.sin(a)*.68];body(seed,center,.14+i*.018,[.8,angle*.25+i,-.7+i*.6],spread*.12,i+2)}
+  gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);
+  ["aPosition","aNormal","aColor"].forEach((a,i)=>{const loc=locations[a];gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,i*12)});
+  gl.uniform1f(locations.uAspect,aspect);gl.uniform1f(locations.uCamera,camera);gl.uniform1f(locations.uFocal,2.72);gl.uniform2f(locations.uShift,px*.045,-py*.04);gl.uniform3f(locations.uLight,-3+px*2,5+py,6);gl.drawArrays(gl.TRIANGLES,0,data.length/9);return true
+ }
+ function resize(w,h,dpr){canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr))}
+ return {draw,resize,isReady:()=>ready}
+}
+
 function initLivingGrain(){
  const cv=$("livingCanvas"),art=$("livingArt"),section=$("home"),stage=$("livingStage");
  if(!cv||!art||!section||!stage)return;
@@ -299,8 +394,8 @@ function initLivingGrain(){
  ];
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t);
  let current=0,desired=0,phase=0,playing=!reduce,visible=true,raf=0,last=0,disposed=false,dirty=true,W=0,H=0,dpr=1,angle=-.34,targetAngle=-.34,pitch=-.12,targetPitch=-.12,drag=null;
- const pointer={x:0,y:0,on:false},ctx=cv.getContext&&cv.getContext("2d");
- if(!ctx){$("livingPlay").hidden=true;$("livingReset").hidden=true;cv.hidden=true}
+ const pointer={x:0,y:0,on:false},ctx=cv.getContext&&cv.getContext("2d"),theatre=createPaperTheatre($("livingGL"));let spread=0,spreadTarget=0;const fold=$("livingFold");
+ if(!ctx&&!theatre){$("livingPlay").hidden=true;$("livingReset").hidden=true;fold.hidden=true;cv.hidden=true}
  const N=720,points=[];
  const golden=Math.PI*(3-Math.sqrt(5)),palette=["#d4a651","#a58262","#e48e51","#955539","#ac6c56","#6e511e"];
  // Common low-discrepancy coordinates preserve each particle's identity through morphs.
@@ -314,14 +409,14 @@ function initLivingGrain(){
   points.push({poses:[seed,drop,oat],color:palette[i%palette.length],size:.75+(i%7)*.12,dx:0,dy:0,vx:0,vy:0});
  }
  function setScene(index){index=clamp(index,0,2);if(index!==current||!$("livingHeadline").dataset.scene){current=index;const sc=scenes[index];$("livingHeadline").innerHTML=sc.head;$("livingHeadline").dataset.scene=String(index);$("livingKicker").textContent=sc.kicker;$("livingText").textContent=sc.text;$("livingExplore").href=sc.href;$("livingExplore").innerHTML=sc.link+' <span>↘</span>';$("livingNumber").textContent="0"+(index+1);buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));if(!reduce&&$("livingHeadline").animate)$("livingHeadline").animate([{opacity:.45,transform:"translateY(7px)"},{opacity:1,transform:"translateY(0)"}],{duration:280,easing:"ease-out"})}}
- function schedule(){if(ctx&&!raf&&!disposed&&visible&&!document.hidden)raf=requestAnimationFrame(frame)}
+ function schedule(){if((ctx||theatre)&&!raf&&!disposed&&visible&&!document.hidden)raf=requestAnimationFrame(frame)}
  function updateScroll(){if(!motion()){section.style.height="";return}const rect=section.getBoundingClientRect(),travel=Math.max(1,section.offsetHeight-stage.offsetHeight),top=stage.offsetHeight>0?parseFloat(getComputedStyle(stage).top)||0:0,progress=clamp((top-rect.top)/travel,0,1);desired=progress*2;$("livingTrack").style.transform="scaleX("+progress+")";setScene(Math.round(desired));dirty=true;schedule()}
  function choose(i,scroll=true){i=clamp(i,0,2);desired=i;setScene(i);dirty=true;if(scroll&&motion()){const rect=section.getBoundingClientRect(),travel=Math.max(1,section.offsetHeight-stage.offsetHeight),top=parseFloat(getComputedStyle(stage).top)||0;window.scrollTo({top:window.scrollY+rect.top-top+travel*i/2,behavior:reduce?"auto":"smooth"})}else if(reduce||!ctx){phase=desired;draw(0)}schedule()}
- function draw(dt){if(!ctx||!W||!H)return;ctx.clearRect(0,0,W,H);
+ function draw(dt){if(!W||!H)return;if(ctx)ctx.clearRect(0,0,W,H);if(theatre&&theatre.draw(W,H,phase,angle,pitch,spread,pointer))return;if(!ctx)return;
   const scale=Math.min(W,H)*.30,cy=H*.50,cx=W*.50;
   const base=Math.floor(clamp(phase,0,2)),next=Math.min(2,base+1),k=smooth(clamp(phase-base,0,1)),co=Math.cos(angle),si=Math.sin(angle),cp=Math.cos(pitch),sp=Math.sin(pitch);
   const queue=[];
-  for(const p of points){const a=p.poses[base],b=p.poses[next];let x=mix(a[0],b[0],k),y=mix(a[1],b[1],k),z=mix(a[2],b[2],k);
+  for(const p of points){const a=p.poses[base],b=p.poses[next];let x=mix(a[0],b[0],k)*(1+spread*.55),y=mix(a[1],b[1],k)*(1+spread*.35),z=mix(a[2],b[2],k)*(1+spread*.65);
    const xx=x*co+z*si,zz=-x*si+z*co,yy=y*cp-zz*sp,depth=y*sp+zz*cp;
    const perspective=4.7/(4.7-depth),px=cx+xx*scale*perspective,py=cy-yy*scale*perspective;
    if(dt>0&&!reduce){let fx=-p.dx*.055,fy=-p.dy*.055;if(pointer.on&&!drag){const dx=px+p.dx-pointer.x,dy=py+p.dy-pointer.y,d=Math.hypot(dx,dy);if(d<82&&d>1){const force=(1-d/82)*1.15;fx+=dx/d*force;fy+=dy/d*force}}p.vx=(p.vx+fx)*.86;p.vy=(p.vy+fy)*.86;p.dx+=p.vx;p.dy+=p.vy}
@@ -334,33 +429,37 @@ function initLivingGrain(){
  }
  function frame(t){raf=0;if(disposed||document.hidden||!visible)return;const dt=last?Math.min(40,t-last):16;last=t;
   if(playing&&!drag&&!pointer.on)targetAngle+=dt*.00021;
-  const rate=1-Math.pow(.86,dt/16);phase=mix(phase,desired,rate);angle=mix(angle,targetAngle,rate);pitch=mix(pitch,targetPitch,rate);draw(dt);dirty=false;
-  if(playing||pointer.on||drag||Math.abs(phase-desired)>.0005||Math.abs(angle-targetAngle)>.0005||Math.abs(pitch-targetPitch)>.0005||points.some(p=>Math.abs(p.dx)+Math.abs(p.dy)+Math.abs(p.vx)+Math.abs(p.vy)>.04))schedule();else last=0;
+  const rate=1-Math.pow(.86,dt/16);phase=mix(phase,desired,rate);angle=mix(angle,targetAngle,rate);pitch=mix(pitch,targetPitch,rate);spread=mix(spread,spreadTarget,rate);draw(dt);dirty=false;
+  if(playing||pointer.on||drag||Math.abs(phase-desired)>.0005||Math.abs(angle-targetAngle)>.0005||Math.abs(pitch-targetPitch)>.0005||Math.abs(spread-spreadTarget)>.0005||points.some(p=>Math.abs(p.dx)+Math.abs(p.dy)+Math.abs(p.vx)+Math.abs(p.vy)>.04))schedule();else last=0;
  }
- function resize(){if(!ctx)return;const r=art.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw(0);updateScroll();schedule()}
+ function resize(){if(!ctx&&!theatre)return;const r=art.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);if(ctx)ctx.setTransform(dpr,0,0,dpr,0,0);if(theatre)theatre.resize(W,H,dpr);draw(0);updateScroll();schedule()}
  function syncPlay(){$("livingPlay").textContent=playing?"暂停旋转":"继续旋转";$("livingPlay").setAttribute("aria-pressed",String(playing))}
  function manual(){playing=false;syncPlay()}
+ function syncFold(){fold.setAttribute("aria-pressed",String(spreadTarget>0));fold.textContent=spreadTarget>0?"聚合折纸":"展开折纸"}
+ function foldScene(){spreadTarget=spreadTarget>0?0:1;syncFold();if(reduce){spread=spreadTarget;draw(0)}schedule()}
+ fold.addEventListener("click",foldScene);
+ $("livingGL").addEventListener("paper-render-change",()=>{dirty=true;schedule()});
  buttons.forEach((b,i)=>b.addEventListener("click",()=>choose(i)));
  $("livingPlay").addEventListener("click",()=>{playing=!playing;syncPlay();schedule()});
- $("livingReset").addEventListener("click",()=>{targetAngle=-.34;targetPitch=-.12;manual();schedule()});
+ $("livingReset").addEventListener("click",()=>{targetAngle=-.34;targetPitch=-.12;spreadTarget=0;syncFold();manual();schedule()});
  cv.addEventListener("pointerdown",e=>{if(e.button!==0||e.isPrimary===false||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:targetAngle,p:targetPitch,touch:e.pointerType==="touch",moved:false};if(!drag.touch){try{cv.setPointerCapture(e.pointerId)}catch(_){}}});
  cv.addEventListener("pointermove",e=>{const r=cv.getBoundingClientRect();pointer.x=e.clientX-r.left;pointer.y=e.clientY-r.top;pointer.on=e.pointerType!=="touch";if(drag&&e.pointerId===drag.id){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)>7){if(drag.touch&&Math.abs(dy)>Math.abs(dx)*1.2){drag=null;return}drag.moved=true;manual();cv.classList.add("dragging");try{cv.setPointerCapture(e.pointerId)}catch(_){}}if(drag.moved){targetAngle=drag.a+dx*.012;targetPitch=clamp(drag.p+dy*.009,-.8,.8)}}schedule()});
- function end(e){if(!drag||drag.id!==e.pointerId)return;drag=null;cv.classList.remove("dragging");try{if(cv.hasPointerCapture(e.pointerId))cv.releasePointerCapture(e.pointerId)}catch(_){}schedule()}
+ function end(e){if(!drag||drag.id!==e.pointerId)return;const click=e.type==="pointerup"&&!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7;drag=null;if(click)foldScene();cv.classList.remove("dragging");try{if(cv.hasPointerCapture(e.pointerId))cv.releasePointerCapture(e.pointerId)}catch(_){}schedule()}
  ["pointerup","pointercancel","lostpointercapture"].forEach(e=>cv.addEventListener(e,end));
  cv.addEventListener("pointerleave",()=>{pointer.on=false;schedule()});
- cv.addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","Enter"," "].includes(e.key)){e.preventDefault();if(e.key==="Enter"||e.key===" "){choose((current+1)%3);return}manual();if(e.key==="Home"){targetAngle=-.34;targetPitch=-.12}else if(e.key==="ArrowLeft"||e.key==="ArrowRight")targetAngle+=e.key==="ArrowRight"?.32:-.32;else targetPitch=clamp(targetPitch+(e.key==="ArrowDown"?.18:-.18),-.8,.8);schedule()}});
+ cv.addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","Enter"," "].includes(e.key)){e.preventDefault();if(e.key==="Enter"||e.key===" "){foldScene();return}manual();if(e.key==="Home"){targetAngle=-.34;targetPitch=-.12}else if(e.key==="ArrowLeft"||e.key==="ArrowRight")targetAngle+=e.key==="ArrowRight"?.32:-.32;else targetPitch=clamp(targetPitch+(e.key==="ArrowDown"?.18:-.18),-.8,.8);schedule()}});
  window.addEventListener("scroll",updateScroll,{passive:true});window.addEventListener("resize",resize);
  document.addEventListener("visibilitychange",()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;last=0}else schedule()});
  if("IntersectionObserver" in window){const io=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(!visible){if(raf)cancelAnimationFrame(raf);raf=0;last=0}else{updateScroll();schedule()}},{rootMargin:"80px"});io.observe(section)}
  if("ResizeObserver" in window)new ResizeObserver(resize).observe(art);
- if(ctx){art.classList.add("ready");resize()}setScene(0);syncPlay();updateScroll();
+ if(ctx||theatre){art.classList.add("ready");resize()}setScene(0);syncPlay();syncFold();updateScroll();
 }
 initLivingGrain();
 
 /* Shared Vimo-like grain ambience. Geometry masks are recomputed from live page layout,
    with continuous distance and temporal fades rather than section-level hard switches. */
 function initPaperAtmosphere(){
- const cv=$("paperSeeds"),toggle=$("ambientToggle");
+ const cv=$("paperSeeds"),toggle=$("ambientToggle"),hero=$("home");
  if(!cv||!toggle)return;
  const ctx=cv.getContext&&cv.getContext("2d");
  if(!ctx||reduce){toggle.hidden=true;return}
@@ -368,13 +467,13 @@ function initPaperAtmosphere(){
  const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
  const palette=["#d4a651","#a58262","#e48e51","#955539","#ac6c56","#75644c"];
  const BLOCK=".site-header,.living-art,.living-copy h1,.living-copy p,.living-kicker,.living-actions,.living-controls,.living-top,.chapter,.intro-copy,.latitude,.manifesto,.craft-strip,.exhibit,.product-tabs,.product-head,.figure-caption,.story-image,.story-head,.timeline,.facts,.origin-band,.digital-head,.platform,.cinema-band figure,.site-footer";
- let protectedNodes=Array.from(document.querySelectorAll(BLOCK)),rects=[],w=0,h=0,particles=[],raf=0,last=0,acc=0,time=0,dirty=true,enabled=true,opacity=0,lastLayout=0;
+ let protectedNodes=Array.from(document.querySelectorAll(BLOCK)),rects=[],w=0,h=0,particles=[],raf=0,last=0,acc=0,time=0,dirty=true,enabled=true,opacity=0,lastLayout=0,heroFade=1;
  const mouse={x:-9999,y:-9999,on:false};
  try{enabled=localStorage.getItem("heshi-brand-ambient")!=="off"}catch(_){}
- function refresh(){rects=protectedNodes.filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect()).filter(r=>r.bottom>-100&&r.top<h+100&&r.width>0&&r.height>0);dirty=false}
+ function refresh(){heroFade=smooth((hero.getBoundingClientRect().bottom-65)/Math.max(1,h*.65));rects=protectedNodes.filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect()).filter(r=>r.bottom>-100&&r.top<h+100&&r.width>0&&r.height>0);dirty=false}
  function mask(x,y){let m=1;for(const r of rects){const dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom);const distance=Math.hypot(dx,dy);if(distance<88)m=Math.min(m,smooth((distance-12)/76));if(m<=0)return 0}return m}
  function resize(){w=window.innerWidth;h=window.innerHeight;const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);const n=Math.min(340,Math.max(95,Math.round(w*h/4300)));particles=Array.from({length:n},(_,i)=>{const x=rand(0,w),y=rand(0,h);return{x,y,hx:x,hy:y,vx:rand(-.06,.06),vy:rand(-.06,.06),size:rand(1.05,2.45),base:rand(.16,.33),color:palette[i%palette.length],ang:rand(0,Math.PI*2),phase:rand(0,Math.PI*2),glow:0,alpha:0}});dirty=true;refresh();draw();schedule()}
- function step(){time++;opacity+=(Number(enabled)-opacity)*.07;const allowed=mouse.on&&mask(mouse.x,mouse.y)>.55;
+ function step(){time++;opacity+=(Number(enabled)*heroFade-opacity)*.07;const allowed=mouse.on&&mask(mouse.x,mouse.y)>.55;
   for(const p of particles){const dx=mouse.x-p.x,dy=mouse.y-p.y,d=Math.hypot(dx,dy);
    if(allowed&&d<300){p.glow=Math.min(1,p.glow+.08);p.ang+=.03*(1+(1-Math.min(1,d/300))*1.6);p.vx+=(mouse.x+Math.cos(p.ang)*106-p.x)*.075;p.vy+=(mouse.y+Math.sin(p.ang)*106-p.y)*.075}
    else{p.glow=Math.max(0,p.glow-.04);p.vx+=(p.hx-p.x)*.02+Math.sin(time*.03+p.phase)*.012;p.vy+=(p.hy-p.y)*.02+Math.cos(time*.021+p.phase*1.3)*.012}
@@ -384,11 +483,11 @@ function initPaperAtmosphere(){
   }
  }
  function draw(){ctx.clearRect(0,0,w,h);
-  for(const p of particles){const a=opacity*p.alpha*mask(p.x,p.y)*p.base*(.8+.2*Math.sin(time*.035+p.phase))*(1+p.glow*1.9);if(a<.006)continue;ctx.globalAlpha=Math.min(.72,a);ctx.fillStyle=p.color;ctx.beginPath();ctx.ellipse(p.x,p.y,p.size*(1+p.glow*.35),p.size*.40*(1+p.glow*.35),p.phase+time*.008+p.glow*p.ang,0,Math.PI*2);ctx.fill()}
+  for(const p of particles){const a=opacity*heroFade*p.alpha*mask(p.x,p.y)*p.base*(.8+.2*Math.sin(time*.035+p.phase))*(1+p.glow*1.9);if(a<.006)continue;ctx.globalAlpha=Math.min(.72,a);ctx.fillStyle=p.color;ctx.beginPath();ctx.ellipse(p.x,p.y,p.size*(1+p.glow*.35),p.size*.40*(1+p.glow*.35),p.phase+time*.008+p.glow*p.ang,0,Math.PI*2);ctx.fill()}
   ctx.globalAlpha=1;
  }
- function schedule(){if(!raf&&!document.hidden&&(enabled||opacity>.005))raf=requestAnimationFrame(loop)}
- function loop(t){raf=0;if(document.hidden){last=0;acc=0;return}if(dirty||t-lastLayout>125){refresh();lastLayout=t}if(!last)last=t;acc+=Math.min(t-last,100);last=t;const steps=Math.min(3,Math.floor(acc/(1000/60)));if(steps){acc-=Math.floor(acc/(1000/60))*(1000/60);for(let i=0;i<steps;i++)step();draw()}if(!enabled&&opacity<=.005){ctx.clearRect(0,0,w,h);last=0;acc=0;return}schedule()}
+ function schedule(){if(!raf&&!document.hidden&&((enabled&&hero.getBoundingClientRect().bottom>65)||opacity>.005))raf=requestAnimationFrame(loop)}
+ function loop(t){raf=0;if(document.hidden){last=0;acc=0;return}if(dirty||t-lastLayout>125){refresh();lastLayout=t}if(!last)last=t;acc+=Math.min(t-last,100);last=t;const steps=Math.min(3,Math.floor(acc/(1000/60)));if(steps){acc-=Math.floor(acc/(1000/60))*(1000/60);for(let i=0;i<steps;i++)step();draw()}if((!enabled||heroFade<=0)&&opacity<=.005){ctx.clearRect(0,0,w,h);last=0;acc=0;return}schedule()}
  function sync(){toggle.setAttribute("aria-pressed",String(enabled));toggle.textContent=enabled?"关闭背景动效":"开启背景动效";if(enabled)cv.classList.add("active");else cv.classList.remove("active")}
  toggle.addEventListener("click",()=>{enabled=!enabled;try{localStorage.setItem("heshi-brand-ambient",enabled?"on":"off")}catch(_){}sync();schedule()});
  window.addEventListener("pointermove",e=>{mouse.x=e.clientX;mouse.y=e.clientY;mouse.on=e.pointerType!=="touch";schedule()},{passive:true});
@@ -400,6 +499,29 @@ function initPaperAtmosphere(){
  sync();resize();
 }
 initPaperAtmosphere();
+
+/* A restrained paper cursor: actual motion follows the hand, clicks unfold
+   short-lived paper shards. Native cursor and all default actions remain. */
+function initPaperGestures(){
+ if(reduce||!window.matchMedia("(pointer:fine)").matches)return;
+ const hero=$("home"),cursor=$("paperCursor"),bursts=$("paperBursts"),art=$("livingArt"),cv=$("livingCanvas"),fold=$("livingFold");
+ let x=0,y=0,cx=0,cy=0,inside=false,frame=0,first=true;
+ const magnetic=Array.from(hero.querySelectorAll(".living-link,.living-play,.living-reset,[data-living]"));
+ function resetMagnet(){magnetic.forEach(el=>el.style.removeProperty("transform"))}
+ function hide(){inside=false;first=true;cursor.classList.remove("shown");resetMagnet();if(frame)cancelAnimationFrame(frame);frame=0}
+ function animate(){frame=0;if(!inside||document.hidden)return;cx+=(x-cx)*.24;cy+=(y-cy)*.24;cursor.style.transform="translate3d("+cx+"px,"+cy+"px,0)";if(Math.abs(x-cx)+Math.abs(y-cy)>.15)frame=requestAnimationFrame(animate)}
+ function active(e){const r=hero.getBoundingClientRect(),top=$("livingStage").getBoundingClientRect().top;return e.pointerType!=="touch"&&e.clientY>=Math.max(0,top)&&e.clientY<r.bottom&&r.top<window.innerHeight}
+ window.addEventListener("pointermove",e=>{if(!active(e)){hide();return}x=e.clientX;y=e.clientY;if(first){cx=x;cy=y;first=false}inside=true;
+  const hit=e.target.closest?.("button,a"),onArt=e.target===cv;cursor.classList.add("shown");cursor.classList.toggle("art-mode",onArt);cursor.classList.toggle("link-mode",!!hit);cursor.querySelector("b").textContent=onArt?(fold.getAttribute("aria-pressed")==="true"?"聚合":"展开"):"";
+  for(const el of magnetic){const r=el.getBoundingClientRect(),dx=x-(r.left+r.width/2),dy=y-(r.top+r.height/2),near=e.target===el||el.contains(e.target);if(near&&r.width>0)el.style.transform="translate3d("+Math.max(-8,Math.min(8,dx*.12))+"px,"+Math.max(-6,Math.min(6,dy*.12))+"px,0)";else el.style.removeProperty("transform")}
+  if(!frame)frame=requestAnimationFrame(animate)
+ },{passive:true});
+ window.addEventListener("pointerdown",e=>{if(e.button!==0||!active(e))return;const n=bursts.children.length;if(n>40)return;for(let i=0;i<9;i++){const shard=document.createElement("i"),a=i*Math.PI*2/9+.15,dist=25+(i%3)*13;shard.style.left=e.clientX+"px";shard.style.top=e.clientY+"px";shard.style.setProperty("--dx",Math.cos(a)*dist+"px");shard.style.setProperty("--dy",Math.sin(a)*dist+"px");shard.style.setProperty("--spin",(i*61+130)+"deg");shard.style.background=["#d4a651","#a58262","#955539","#e48e51"][i%4];bursts.appendChild(shard);shard.addEventListener("animationend",()=>shard.remove(),{once:true})}},{passive:true});
+ window.addEventListener("scroll",()=>{const r=hero.getBoundingClientRect();if(r.bottom<80||r.top>window.innerHeight){hide();bursts.replaceChildren()}},{passive:true});
+ window.addEventListener("blur",hide);document.addEventListener("visibilitychange",()=>{if(document.hidden)hide()});document.documentElement.addEventListener("pointerleave",hide);
+}
+initPaperGestures();
+
 
 
 })();
