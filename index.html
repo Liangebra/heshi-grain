@@ -439,7 +439,7 @@ function createPaperTheatre(canvas,fallbackCtx){
   const point=v=>view(add(origin,scale(v,S)));
   function tri(a,b,c,col){const A=point(a),B=point(b),C=point(c),n=unit(cross(sub(B,A),sub(C,A)));for(const p of [A,B,C])data.push(...p,...n,...col)}
   // A concise folded stream runs from the upper paper lip into the pointed head.
-  const cycle=((time*.47)%1+1)%1,pulse=Math.sin(time*3.2),center=[.03+.035*Math.sin(time*1.7),.18-.09*Math.sin(time*2.9),.32];
+  const pulse=Math.sin(time*3.2),center=[.03+.025*Math.sin(time*1.7),.22-.065*Math.sin(time*2.9),.32];
   const stretch=1+.075*pulse+spread*.10;
   const tip=[center[0]-.04,center[1]+.79*stretch,center[2]],curve=[[-.52,1.33,.10],[-.32,1.25,.18],[-.14,1.14,.26],tip];
   const widths=[.115,.09,.058,.023],rows=curve.map((p,i)=>{
@@ -456,8 +456,8 @@ function createPaperTheatre(canvas,fallbackCtx){
   }
   drop(center,1+.04*pulse,stretch,-.04);
   // Visible smaller drop detaches from below, then falls under gravity.
-  for(let k=0;k<2;k++){const t=((time*.72+k*.52)%1+1)%1,q=t*t,fade=smooth(t/.13)*smooth((1-t)/.17);
-   if(fade>.035){const c=[center[0]+.11+.035*Math.sin(k+t*4),-.47-.65*q,.40+.09*k],size=(.25+.05*t)*fade;drop(c,size,size*(1.0+.45*t),.018*fade)}
+  {const t=((time*.78+.18)%1+1)%1,q=t*t,fade=smooth(t/.16)*smooth((1-t)/.14);
+   if(fade>.035){const c=[center[0]+.045+.035*Math.sin(t*4),-.43-.64*q,.40],size=(.23+.045*t)*fade;drop(c,size,size*(1.0+.60*t),.012*fade)}
   }
   // The pool is a flattened eight-sided paper fold. It remains in the
   // foreground, with expanding angular ripples instead of shiny liquid.
@@ -476,15 +476,15 @@ function createPaperTheatre(canvas,fallbackCtx){
   function tri(a,b,c,color){const n=unit(cross(sub(b,a),sub(c,a)));for(const p of [a,b,c])data.push(...p,...n,...color)}
   // A continuous folded landscape: the pleats respond to the pointer, opening in a travelling wave.
   const rows=12,cols=15,field=[];
-  const horizon=-1.45-.32*liquidView,fieldColor=[[.92,.84,.71],[.85,.72,.53],[.96,.88,.74],[.88,.77,.60]];
-  for(let r=0;r<=rows;r++){const z=-4.4+r*.57,rr=[];for(let i=0;i<=cols;i++){const x=-4.6+i*.62,fold=(i%2===0?.18:-.025),terrain=Math.sin(x*.72+z*.62+scene*1.8)*(.22+.13*grain);
+  const horizon=-1.45-.49*liquidView,fieldColor=[[.92,.84,.71],[.85,.72,.53],[.96,.88,.74],[.88,.77,.60]].map(c=>c.map((v,k)=>mix(v,[.92,.85,.73][k],liquidView*.54)));
+  for(let r=0;r<=rows;r++){const z=-4.4+r*.57,rr=[];for(let i=0;i<=cols;i++){const x=-4.6+i*.62,fold=(i%2===0?.18:-.025),terrain=Math.sin(x*.72+z*.62+scene*1.8)*(.22+.13*grain)*(1-.52*liquidView);
    const dx=x-(px*3.1),dz=z-(-py*2.3),near=pointer.on?Math.exp(-(dx*dx+dz*dz)*.36):0;
    const wave=near*(.34+.12*Math.sin(beat*2.1+x*1.2+z))+.13*spread*Math.sin(x*2.1+z*1.3);
    rr.push(view([x,horizon+terrain+fold+wave+.08*Math.sin(r*.7+scene),z]))}field.push(rr)}
   for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){const a=field[r][i],b=field[r][i+1],c=field[r+1][i+1],d=field[r+1][i],col=fieldColor[(i+r%2)%4];tri(a,d,c,col);tri(a,c,b,scale(col,.97))}
   // Large architectural sheets frame the three chapters and open with the sculpture.
   for(let i=0;i<7;i++){const a=i*2*Math.PI/7+scene*.52,rad=1.7+.45*grain+spread*.40+liquidView*.65,c=Math.cos(a),sn=Math.sin(a);
-   const center=[c*rad,-.91+Math.sin(a*2+scene)*.09-liquidView*.75,sn*rad];
+   const center=[c*rad,-.91+Math.sin(a*2+scene)*.09-liquidView*1.02,sn*rad];
    const v0=view(add(center,rotate([-.61,0,-.27],0,a))),v1=view(add(center,rotate([.61,0,-.27],0,a)));
    const v2=view(add(center,rotate([.46,.34+.48*spread,.27],.25+spread*.58,a))),v3=view(add(center,rotate([-.46,.34+.48*spread,.27],.25+spread*.58,a)));
    tri(v0,v1,v2,[.91,.80,.61]);tri(v0,v2,v3,[.97,.88,.72])
