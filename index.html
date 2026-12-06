@@ -430,70 +430,61 @@ function createPaperTheatre(canvas,fallbackCtx){
  // a narrow falling thread, travelling beads, and an expanding pool.
  // Oil as a folded gold paper ribbon: flat faces, a central crease and a real
  // downward travelling fold. The stream has no glossy tubular or spherical surfaces.
+ // A paper sculpture of a falling oil drop: large readable silhouette,
+ // a short pouring fold, and smaller drops falling into a visible paper pool.
  function buildFoldedOil(data,view,strength,time,spread,px,py){
   if(strength<.008)return;
-  const S=strength,origin=[-.12,.06,0],colors=[[.82,.60,.27],[.94,.77,.43],[.72,.47,.19],[.62,.37,.16]],mixColor=(a,b,t)=>a.map((v,k)=>mix(v,b[k],t));
+  const S=strength,origin=[-.12,.06,0],gold=[.83,.59,.24],light=[.94,.76,.42],shade=[.70,.43,.18],dark=[.63,.36,.15];
+  const colorMix=(a,b,t)=>a.map((v,k)=>mix(v,b[k],t));
   const point=v=>view(add(origin,scale(v,S)));
   function tri(a,b,c,col){const A=point(a),B=point(b),C=point(c),n=unit(cross(sub(B,A),sub(C,A)));for(const p of [A,B,C])data.push(...p,...n,...col)}
-  // All three pieces share one crease path, so the bend at the lip remains joined.
-  const anchors=[[-.89,1.30,.09],[-.62,1.055,.18],[-.31,.765,.30],[-.015,.49,.41],[.27,.23,.52],[.34,.02,.58],[.38,-.24,.59],[.41,-.55,.60],[.43,-.86,.60],[.44,-1.14,.60]];
-  function profile(i){const t=i/(anchors.length-1),fall=Math.max(0,(i-4)/5),amp=Math.sin(Math.PI*t),wave=Math.sin(t*12-time*3.9);
-   const v=anchors[i].slice();v[0]+=(.055+.045*spread)*amp*wave;v[2]+=.052*amp*Math.sin(t*10-time*3.9+.7);
-   const width=(i<=4?mix(.27,.19,i/4):mix(.19,.071,fall))*(1+.12*amp*wave)+spread*.055;
-   const fold=(.075+.032*wave)*(1-.5*fall)+spread*.04;
-   return {v,width,fold,t};
+  // A concise folded stream runs from the upper paper lip into the pointed head.
+  const cycle=((time*.47)%1+1)%1,pulse=Math.sin(time*3.2),center=[.03+.035*Math.sin(time*1.7),.18-.09*Math.sin(time*2.9),.32];
+  const stretch=1+.075*pulse+spread*.10;
+  const tip=[center[0]-.04,center[1]+.79*stretch,center[2]],curve=[[-.52,1.33,.10],[-.32,1.25,.18],[-.14,1.14,.26],tip];
+  const widths=[.115,.09,.058,.023],rows=curve.map((p,i)=>{
+   const dir=unit(sub(curve[Math.min(3,i+1)],curve[Math.max(0,i-1)])),side=unit(cross(dir,[0,0,1]));
+   return [add(p,scale(side,-widths[i])),add(p,[0,0,.036*(1-i*.23)]),add(p,scale(side,widths[i]))]
+  });
+  for(let i=0;i<3;i++)for(let k=0;k<2;k++){const a=rows[i][k],b=rows[i][k+1],c=rows[i+1][k+1],d=rows[i+1][k],col=k===0?light:gold;tri(a,b,c,col);tri(a,c,d,col)}
+  // Recognizable teardrop geometry: pointed at the top, widest below its
+  // midpoint, and rounded by broad polygonal facets at the base.
+  function drop(c,size,height,tilt){
+   const sections=[[-.54,.015],[-.47,.56],[-.29,.92],[-.06,1],[.20,.83],[.46,.48],[.79,.012]],N=10,rings=[];
+   for(const [y,r] of sections){const ring=[];for(let k=0;k<N;k++){const a=k*2*Math.PI/N+.16;ring.push([c[0]+size*r*.45*Math.cos(a)+tilt*y,c[1]+y*height,c[2]+size*r*.37*Math.sin(a)])}rings.push(ring)}
+   for(let i=0;i<rings.length-1;i++)for(let k=0;k<N;k++){const a=rings[i][k],b=rings[i][(k+1)%N],cc=rings[i+1][(k+1)%N],d=rings[i+1][k];const tone=[gold,light,light,gold,shade,dark,shade,gold,gold,light][k],col=colorMix(tone,light,.055*(1+Math.sin(i*.8+time*3.2)));tri(a,b,cc,col);tri(a,cc,d,col)}
   }
-  const profiles=anchors.map((_,i)=>profile(i)),rows=[];
-  for(let i=0;i<profiles.length;i++){
-   const p=profiles[i],tangent=unit(sub(profiles[Math.min(i+1,profiles.length-1)].v,profiles[Math.max(0,i-1)].v)),side=unit(cross(tangent,[0,0,1])),normal=unit(cross(side,tangent));
-   const ring=[add(p.v,add(scale(side,-p.width),scale(normal,-.020))),add(p.v,add(scale(side,-p.width*.23),scale(normal,p.fold*.44))),add(p.v,scale(normal,p.fold)),add(p.v,add(scale(side,p.width*.37),scale(normal,p.fold*.32))),add(p.v,add(scale(side,p.width),scale(normal,-.012)))];rows.push(ring);
+  drop(center,1+.04*pulse,stretch,-.04);
+  // Visible smaller drop detaches from below, then falls under gravity.
+  for(let k=0;k<2;k++){const t=((time*.72+k*.52)%1+1)%1,q=t*t,fade=smooth(t/.13)*smooth((1-t)/.17);
+   if(fade>.035){const c=[center[0]+.11+.035*Math.sin(k+t*4),-.47-.65*q,.40+.09*k],size=(.25+.05*t)*fade;drop(c,size,size*(1.0+.45*t),.018*fade)}
   }
-  // Four longitudinal paper panels, with broad uninterrupted color planes.
-  for(let i=0;i<rows.length-1;i++)for(let k=0;k<4;k++){
-   const pulse=.5+.5*Math.sin((i+.5)*1.35-time*3.9),col=mixColor(colors[k],colors[1],pulse*.09),a=rows[i][k],b=rows[i][k+1],c=rows[i+1][k+1],d=rows[i+1][k];
-   tri(a,b,c,col);tri(a,c,d,col)
-  }
-  // A thin turned paper edge gives the ribbon material thickness.
-  for(let i=0;i<rows.length-1;i++)for(const k of [0,4]){
-   const a=rows[i][k],b=rows[i+1][k],c=add(b,[0,0,-.018]),d=add(a,[0,0,-.018]);tri(a,b,c,colors[3]);tri(a,c,d,colors[3])
-  }
-  // Origami droplets have pointed tails, not round glass beads. Their falling
-  // trajectories accelerate, and they shrink into the receiving folded pool.
-  for(let k=0;k<3;k++){
-   const t=((time*.66+k/3)%1+1)%1,q=t*t,fade=smooth(t/.12)*smooth((1-t)/.14),x=.55+.09*Math.sin(t*2.3+k),y=.18-1.27*q,z=.72+.055*Math.sin(k*2),r=.080*fade*(1+.12*spread),len=r*(1.65+.60*t);
-   if(r<.004)continue;
-   const top=[x-.035*fade,y+len,z],bottom=[x,y-len*.72,z],left=[x-r,y-.06*r,z],right=[x+r,y-.06*r,z],front=[x,y-.12*r,z+r*.78],rear=[x,y-.12*r,z-r*.54];
-   for(const [a,b,c,col] of [[top,left,front,colors[1]],[top,front,right,colors[0]],[bottom,front,left,colors[0]],[bottom,right,front,colors[2]],[top,rear,left,colors[2]],[top,right,rear,colors[3]],[bottom,left,rear,colors[3]],[bottom,rear,right,colors[2]]])tri(a,b,c,col)
-  }
-  // A shallow, irregular folded gold sheet receives the stream. A travelling
-  // ring of angular creases opens outward: liquid motion in paper vocabulary.
-  const center=[.44,-1.18,.60],n=8,rx=.53+spread*.10,rz=.34+spread*.06;
-  function ring(r,k){const a=k*2*Math.PI/n,rad=r*(1+.055*Math.sin(k*2.7)),wave=.017*Math.sin(r*11-time*3.8);return [center[0]+rx*rad*Math.cos(a),center[1]+.034*(1-r)+wave*(1-r),center[2]+rz*rad*Math.sin(a)]}
-  const radii=[0,.40,.74,1];for(let i=0;i<radii.length-1;i++)for(let k=0;k<n;k++){
-   const a=ring(radii[i],k),b=ring(radii[i],(k+1)%n),c=ring(radii[i+1],(k+1)%n),d=ring(radii[i+1],k),col=mixColor(colors[(k+i)%3],colors[1],.18+.08*Math.sin(time*3.8-i));
-   if(i>0)tri(a,b,c,col);tri(a,c,d,col)
-  }
+  // The pool is a flattened eight-sided paper fold. It remains in the
+  // foreground, with expanding angular ripples instead of shiny liquid.
+  const c=[.12,-1.19,.48],N=10,rx=.63+spread*.09,rz=.43+spread*.06;
+  function ring(r,k){const a=k*2*Math.PI/N,rad=r*(1+.04*Math.sin(k*2.7));return [c[0]+rx*rad*Math.cos(a),c[1]+.035*(1-r)+.012*Math.sin(r*11-time*4)*(1-r),c[2]+rz*rad*Math.sin(a)]}
+  const radii=[0,.39,.72,1];for(let i=0;i<3;i++)for(let k=0;k<N;k++){const a=ring(radii[i],k),b=ring(radii[i],(k+1)%N),d=ring(radii[i+1],k),e=ring(radii[i+1],(k+1)%N),col=colorMix([light,gold,shade][i],light,.12+.11*Math.sin(time*3.9-i*1.5));if(i>0)tri(a,b,e,col);tri(a,e,d,col)}
  }
  function draw(W,H,phase,angle,pitch,spread,pointer,beat=0,wideLayout=W>760&&W/H>1.32){
   if((!ready&&!fallbackCtx)||!W||!H)return false;
   const data=[],scene=clamp(phase,0,2),oil=smooth(scene),grain=smooth(scene-1),px=pointer.on?clamp(pointer.x/W*2-1,-1,1):0,py=pointer.on?clamp(pointer.y/H*2-1,-1,1):0;
   const aspect=W/H,wide=wideLayout,stageShift=wide?.38:0;
   // Three keyframed camera compositions. Smooth motion has larger travel than the object itself.
-  const leg=scene<=1?0:1,u=smooth(scene-leg),camA=[[5.8,.18,-.34,3.75],[4.55,-.12,.54,3.82],[6.25,.43,-.63,4.10]],A=camA[leg],B=camA[leg+1];
+  const leg=scene<=1?0:1,u=smooth(scene-leg),camA=[[5.8,.18,-.34,3.75],[4.65,.18,.10,3.82],[6.25,.43,-.63,4.10]],A=camA[leg],B=camA[leg+1];
   const liquidView=smooth(scene)*(1-smooth(scene-1));const camera=mix(A[0],B[0],u)+spread*1.55,viewPitch=mix(A[1],B[1],u)+py*.16+liquidView*pitch*.15,viewYaw=mix(A[2],B[2],u)+px*.28+liquidView*Math.sin(angle+.34)*.28;let focus=mix(A[3],B[3],u)*(wide?1:Math.min(1,aspect*.97+.14));
   const view=v=>rotate(v,viewPitch,viewYaw);
   function tri(a,b,c,color){const n=unit(cross(sub(b,a),sub(c,a)));for(const p of [a,b,c])data.push(...p,...n,...color)}
   // A continuous folded landscape: the pleats respond to the pointer, opening in a travelling wave.
   const rows=12,cols=15,field=[];
-  const horizon=-1.45,fieldColor=[[.92,.84,.71],[.85,.72,.53],[.96,.88,.74],[.88,.77,.60]];
+  const horizon=-1.45-.32*liquidView,fieldColor=[[.92,.84,.71],[.85,.72,.53],[.96,.88,.74],[.88,.77,.60]];
   for(let r=0;r<=rows;r++){const z=-4.4+r*.57,rr=[];for(let i=0;i<=cols;i++){const x=-4.6+i*.62,fold=(i%2===0?.18:-.025),terrain=Math.sin(x*.72+z*.62+scene*1.8)*(.22+.13*grain);
    const dx=x-(px*3.1),dz=z-(-py*2.3),near=pointer.on?Math.exp(-(dx*dx+dz*dz)*.36):0;
    const wave=near*(.34+.12*Math.sin(beat*2.1+x*1.2+z))+.13*spread*Math.sin(x*2.1+z*1.3);
    rr.push(view([x,horizon+terrain+fold+wave+.08*Math.sin(r*.7+scene),z]))}field.push(rr)}
   for(let r=0;r<rows;r++)for(let i=0;i<cols;i++){const a=field[r][i],b=field[r][i+1],c=field[r+1][i+1],d=field[r+1][i],col=fieldColor[(i+r%2)%4];tri(a,d,c,col);tri(a,c,b,scale(col,.97))}
   // Large architectural sheets frame the three chapters and open with the sculpture.
-  for(let i=0;i<7;i++){const a=i*2*Math.PI/7+scene*.52,rad=1.7+.45*grain+spread*.40,c=Math.cos(a),sn=Math.sin(a);
-   const center=[c*rad,-.91+Math.sin(a*2+scene)*.09,sn*rad];
+  for(let i=0;i<7;i++){const a=i*2*Math.PI/7+scene*.52,rad=1.7+.45*grain+spread*.40+liquidView*.65,c=Math.cos(a),sn=Math.sin(a);
+   const center=[c*rad,-.91+Math.sin(a*2+scene)*.09-liquidView*.75,sn*rad];
    const v0=view(add(center,rotate([-.61,0,-.27],0,a))),v1=view(add(center,rotate([.61,0,-.27],0,a)));
    const v2=view(add(center,rotate([.46,.34+.48*spread,.27],.25+spread*.58,a))),v3=view(add(center,rotate([-.46,.34+.48*spread,.27],.25+spread*.58,a)));
    tri(v0,v1,v2,[.91,.80,.61]);tri(v0,v2,v3,[.97,.88,.72])
@@ -514,12 +505,13 @@ function createPaperTheatre(canvas,fallbackCtx){
   const liquidStrength=smooth(scene)* (1-smooth(scene-1));
   const bodySize=(1-oil)*1.10,bodyCenter=[-.10,.07+.055*Math.sin(beat),0];
   body(seed,bodyCenter,bodySize,[pitch*.78,angle+scene*.68,-.31],spread,0);
-  // An inclined paper channel sits just behind the moving oil ribbon.
+  // Compact origami pouring lip and a raised receiving sheet: open space
+  // between them is deliberately preserved so that the drop reads first.
   if(liquidStrength>.008){const S=liquidStrength,place=v=>view(add([-.12,.06,0],scale(v,S)));
-    const left=[-.89,1.30,.04],right=[.27,.23,.49],side=unit([1.04,1.14,0]),edge=(p,k)=>add(p,add(scale(side,k),[0,0,-.12]));
-    const a=place(edge(left,-.35)),b=place(edge(left,.35)),c=place(edge(right,.27)),d=place(edge(right,-.27)),m=place(add(scale(add(left,right),.5),[0,0,-.16]));
-    tri(a,b,m,[.94,.86,.72]);tri(b,c,m,[.86,.74,.56]);tri(c,d,m,[.97,.91,.80]);tri(d,a,m,[.90,.81,.67]);
-    const pa=place([-.25,-1.24,.08]),pb=place([1.0,-1.24,.08]),pc=place([1.0,-1.24,1.03]),pd=place([-.25,-1.24,1.03]);tri(pa,pd,pc,[.94,.83,.62]);tri(pa,pc,pb,[.89,.75,.51])
+    const p=place([-.87,1.38,-.08]),q=place([-.57,1.54,-.17]),r=place([-.23,1.27,.11]),t=place([-.43,1.16,.17]),m=place([-.54,1.32,.03]);
+    tri(p,q,m,[.95,.88,.73]);tri(q,r,m,[.85,.70,.48]);tri(r,t,m,[.97,.91,.80]);tri(t,p,m,[.90,.80,.64]);
+    const pa=place([-.76,-1.25,-.12]),pb=place([.94,-1.25,-.12]),pc=place([.99,-1.25,1.12]),pd=place([-.83,-1.25,1.12]),mid=place([.10,-1.26,.49]);
+    tri(pa,pb,mid,[.97,.89,.75]);tri(pb,pc,mid,[.89,.77,.56]);tri(pc,pd,mid,[.93,.83,.67]);tri(pd,pa,mid,[.99,.93,.83]);
   }
   // Sculptural oat stem and 14 solid folded grains emerge from the oil silhouette.
   if(grain>.012){const r=angle*.45+scene*.26;const turn=v=>rotate(v,pitch*.36,r,-.18);const stem=(v)=>view(turn(v));const w=.033*grain,y0=-1.18*grain,y1=1.20*grain;
@@ -551,7 +543,7 @@ function initLivingGrain(){
  const motion=()=>!reduce&&!mobile();
  const scenes=[
  {kicker:"01 / 土地之源",head:"北纬41°，<br><em>一瓶鲜榨好油。</em>",text:"胡麻生于北方，粮香来自兴和。一粒种子，是贺氏故事的开始。",href:"#origin",link:"走进兴和"},
- {kicker:"02 / 工艺之心",head:"一粒胡麻，<br><em>一滴本味。</em>",text:"循着折痕，一缕金色缓缓流下。从胡麻到油香，贺氏珍视原料，也敬重每一道手艺。",href:"#philosophy",link:"了解品牌理念"},
+ {kicker:"02 / 工艺之心",head:"一粒胡麻，<br><em>一滴本味。</em>",text:"一滴金色，循着折痕缓缓落下。从胡麻到油香，贺氏珍视原料，也敬重每一道手艺。",href:"#philosophy",link:"了解品牌理念"},
  {kicker:"03 / 日常之味",head:"一方水土，<br><em>一脉粮香。</em>",text:"一碗莜面，一份燕麦，一勺好油。来自兴和的粮食，终将在一日三餐中相逢。",href:"#products",link:"走进粮油展厅"}
  ];
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t);
