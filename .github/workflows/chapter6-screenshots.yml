@@ -42,11 +42,18 @@ jobs:
                 await page.screenshot({path:'captures/'+name+'.png',animations:'disabled'});
               }
             }
-            for(const [key,button] of [['procurement','生成采购建议'],['strategy','生成营销策略'],['merchant-restock','计算补货数量']]){
-              await page.goto(base+'grain-insight/#'+key,{waitUntil:'networkidle'});
-              await page.getByRole('button',{name:button,exact:true}).click();
-              await page.waitForTimeout(750);
-              await page.screenshot({path:'captures/grain-insight-'+key+'-result.png',animations:'disabled'});
+            for(const [site,keys] of [['grain-insight',['overview','insights','strategy','evaluation']],['grain-channel',['overview','dealers','assessment','regions']]]){
+              for(const key of keys){
+                await page.goto(base+site+'/#'+key,{waitUntil:'networkidle'});
+                await page.evaluate(()=>document.fonts.ready);
+                if(await page.getByRole('button',{name:'浅色模式',exact:true}).count()) await page.getByRole('button',{name:'浅色模式',exact:true}).click();
+                await page.waitForTimeout(300);
+                await page.screenshot({path:'captures/'+site+'-'+key+'-light.png',animations:'disabled'});
+                await page.getByRole('button',{name:'深色模式',exact:true}).click();
+                await page.waitForTimeout(300);
+                if(await page.locator('html').getAttribute('data-theme')!=='dark') throw new Error('Dark theme did not activate');
+                await page.screenshot({path:'captures/'+site+'-'+key+'-dark.png',animations:'disabled'});
+              }
             }
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
@@ -54,6 +61,6 @@ jobs:
           node capture.cjs
       - uses: actions/upload-artifact@v4
         with:
-          name: chapter6-interactive-results
+          name: chapter6-theme-comparison
           path: captures/
           retention-days: 3
