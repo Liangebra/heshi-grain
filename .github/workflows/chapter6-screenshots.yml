@@ -1,0 +1,58 @@
+name: Chapter 6 website screenshots
+on:
+  push:
+    branches: ['docs/chapter6-screenshots']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch website source
+        run: |
+          mkdir -p sites captures
+          cp -r index.html assets sites/
+          git clone --depth 1 https://github.com/Liangebra/grain-insight.git sites/grain-insight
+          git clone --depth 1 https://github.com/Liangebra/grain-channel.git sites/grain-channel
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Capture source-rendered webpages
+        run: |
+          npm install playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8080 --directory sites > /tmp/sites.log 2>&1 &
+          cat > capture.cjs <<'EOF'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1.5});
+            const base='http://localhost:8080/';
+            async function shot(url,name,selector){
+              await page.goto(url,{waitUntil:'networkidle'});
+              await page.evaluate(()=>document.fonts.ready);
+              if(selector){
+                await page.locator(selector).scrollIntoViewIfNeeded();
+                await page.waitForTimeout(850);
+                await page.locator(selector).screenshot({path:'captures/'+name+'.png',animations:'disabled'});
+              }else{
+                await page.waitForTimeout(850);
+                await page.screenshot({path:'captures/'+name+'.png',animations:'disabled'});
+              }
+            }
+            await shot(base,'brand-home');
+            for(const s of ['origin','products','story','digital']) await shot(base,'brand-'+s,'#'+s);
+            for(const [site,keys] of [['grain-insight',['home','overview','procurement','insights','strategy','evaluation','merchant-overview','merchant-restock','merchant-orders','merchant-procurement']],['grain-channel',['home','overview','dealers','assessment','tiers','regions']]]){
+              for(const key of keys) await shot(base+site+'/#'+key,site+'-'+key);
+            }
+            await browser.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          EOF
+          node capture.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chapter6-website-screenshots
+          path: captures/
+          retention-days: 3
